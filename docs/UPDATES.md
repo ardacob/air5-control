@@ -12,6 +12,8 @@ Kurulum aynı dizindeki Air5-Control.exe dosyasını değiştirir. Pencere açı
 
 **Kurtarma.** Yeni süreç 30 saniye içinde hazır sinyali vermezse veya başlangıçta kapanırsa yardımcı süreç Air5-Control.exe.previous dosyasını geri yüklemeyi dener. Geri yükleme sonrası ilk otomatik kontrol altı saat ertelenir. Uygulama açılmazsa update.log dosyasını incele. Uygulama ve yardımcı süreç kapalıyken bozuk EXE’yi ayrı bir yere taşı ve sağlam yedeğin adını Air5-Control.exe yap. Yedek yoksa [son paketi](https://github.com/ardacob/air5-control/releases/latest) temiz bir klasöre çıkar.
 
+v2.2.1 ile tepsi simgesinin üzerine geldiğinde pil değerlerinin yanında bekleyen sürüm görünür. `NOTIFICATION_REQUESTED` kaydı Windows’a yapılan bildirim çağrısının hatasız döndüğünü belirtir. Windows bildirimi sessize alabilir. Çağrı başarısız olursa uygulama bir sonraki arka plan denetiminde tekrar dener.
+
 ## Doğrulama
 
 - Sabit adres `https://api.github.com/repos/ardacob/air5-control/releases/latest` üzerinden HTTPS kullanılır. Taslaklar, ön sürümler ve mevcut sürümden daha eski veya eşit etiketler kurulmaz.

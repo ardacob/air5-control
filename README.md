@@ -2,13 +2,13 @@
 
 **SOUNDPEATS Air5 Pro için Windows sistem tepsisi uygulaması.**
 
-[English](README.en.md) · [v2.2.0 Windows paketini indir](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [Sürüm geçmişi](docs/RELEASE-HISTORY.md) · [Sorun giderme](docs/TROUBLESHOOTING.md) · [Protokol](docs/PROTOCOL.md)
+[English](README.en.md) · [v2.2.1 Windows paketini indir](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [Sürüm geçmişi](docs/RELEASE-HISTORY.md) · [Sorun giderme](docs/TROUBLESHOOTING.md) · [Protokol](docs/PROTOCOL.md)
 
 Kulaklıkların ve şarj kutusunun pilini görüntüle. ANC, Şeffaflık, Normal ve oyun modunu pencereden veya tepsiden değiştir. Uygulama EQ ayarlarına dokunmaz. Bu bağımsız projenin SOUNDPEATS ile bağlantısı yoktur.
 
-![Air5 Control v2.2.0 koyu tema ve örnek pil değerleri](docs/images/main-window.png)
+![Air5 Control v2.2.1 koyu tema ve örnek pil değerleri](docs/images/main-window.png)
 
-**v2.2.0** ile [Ayarlar](docs/images/settings.png) ekranında sürüm notlarını okuyabilir ve güncellemenin ne zaman kurulacağını seçebilirsin.
+**v2.2.1** ile tepsi simgesinin üzerine geldiğinde pil değerlerinin yanında bekleyen sürümü de görürsün. [Ayarlar](docs/images/settings.png) ekranında **Bildir, ben kurayım** seçeneğiyle yeni sürüm uyarısı alabilirsin.
 
 [Açık tema](docs/images/light.png) · [Düşük pil](docs/images/transparency.png) · [Bağlantı beklerken](docs/images/waiting.png) · [Tasarım](docs/DESIGN.md)
 
@@ -118,7 +118,7 @@ Otomatik başlatmayı menüden kapat, **Çıkış** yap ve uygulama klasörünü
 
 ## Bütün sürümler
 
-[Ayrıntılı sürüm geçmişi](docs/RELEASE-HISTORY.md), 1.0–2.2.0 arasındaki her sürümün içeriğini, neden değiştiğini ve test sonuçlarını açıklar. [Eski kaynaklar](history/README.md) tarihçe olarak korunur. Çalıştırılabilir indirme bağlantısı yalnızca son sürüme aittir.
+[Ayrıntılı sürüm geçmişi](docs/RELEASE-HISTORY.md), 1.0–2.2.1 arasındaki her sürümün içeriğini, neden değiştiğini ve test sonuçlarını açıklar. [Eski kaynaklar](history/README.md) tarihçe olarak korunur. Çalıştırılabilir indirme bağlantısı yalnızca son sürüme aittir.
 
 ## Katkı ve lisans
 

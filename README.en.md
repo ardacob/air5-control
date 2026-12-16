@@ -2,13 +2,13 @@
 
 **A Windows tray companion for SOUNDPEATS Air5 Pro.**
 
-[Türkçe](README.md) · [Download v2.2.0 for Windows](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [History](docs/RELEASE-HISTORY.md) · [Protocol](docs/PROTOCOL.md)
+[Türkçe](README.md) · [Download v2.2.1 for Windows](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [History](docs/RELEASE-HISTORY.md) · [Protocol](docs/PROTOCOL.md)
 
 Control ANC, transparency, normal listening and game mode; view left/right/case battery levels; start with Windows and reconnect automatically. The application sends no EQ or gain commands. This is an independent project, not affiliated with SOUNDPEATS.
 
 ![Air5 Control dark theme with sample data](docs/images/main-window.png)
 
-**v2.2.0** adds [Settings](docs/images/settings.png), release notes, notifications and manual installation.
+**v2.2.1** shows pending updates alongside the battery levels in the tray tooltip. Choose **Bildir, ben kurayım** in [Settings](docs/images/settings.png) to receive notifications and install when ready.
 
 [Light theme](docs/images/light.png) · [Low battery](docs/images/transparency.png) · [Disconnected](docs/images/waiting.png)
 
@@ -78,4 +78,4 @@ Startup uses HKCU\Software\Microsoft\Windows\CurrentVersion\Run (Air5Control), w
 
 ## Version history
 
-[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 2.2.0. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.
+[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 2.2.1. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.

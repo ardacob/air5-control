@@ -16,7 +16,8 @@ Bu klasör eski uygulama sürümlerinin kaynak anlık görüntülerini korur. Es
 | 2.0.1 | [v2.0.1](v2.0.1) | Gecikmeli mod yanıtlarının doğrulanması |
 | 2.1.0 | [v2.1.0](v2.1.0) | İmzalı otomatik güncelleme |
 | 2.1.1 | [v2.1.1](v2.1.1) | Son denetim saati ve güncelleme kayıtları |
-| 2.2.0 | [Güncel kaynak](../src) | Ayarlar, bildirimler ve elle kurulum |
+| 2.2.0 | [v2.2.0](v2.2.0) | Ayarlar, bildirimler ve elle kurulum |
+| 2.2.1 | [Güncel kaynak](../src) | Tepside bekleyen sürüm ve bildirim durumu |
 
 [Ayrıntılı sürüm geçmişi](../docs/RELEASE-HISTORY.md) · [Yalnızca son sürümü indir](https://github.com/ardacob/air5-control/releases/latest)
 

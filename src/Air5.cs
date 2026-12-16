@@ -20,7 +20,7 @@ using Windows.Devices.Enumeration;
 using Windows.Foundation;
 using Windows.Storage.Streams;
 
-[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.1.0")]
 [assembly: System.Reflection.AssemblyProduct("Air5 Control")]
 namespace Air5Control {
  public static class Startup {
@@ -235,7 +235,7 @@ namespace Air5Control {
   bool checking, showInstalledNotes;
   Version available, notified;
   string newNotes;
-  const string InstalledNotes="• Ayarlar ekranından güncelleme tercihini değiştirebilir ve sürüm notlarını okuyabilirsin.\n\n• Yeni sürüm çıktığında bildirim alırsın. Şimdi güncelle düğmesine basınca paket indirilir.\n\n• İstersen otomatik kurulumu açabilir veya yalnızca elle denetleyebilirsin.";
+  const string InstalledNotes="• Tepsi simgesinin üzerine geldiğinde pil değerlerinin yanında bekleyen sürümü de görebilirsin.\n\n• Ayarlar ekranı, yalnızca elle denetleme seçildiğinde neden bildirim gelmediğini açıklar.\n\n• Bildirime tıklayınca sürüm notları açılır. Bildir, ben kurayım seçeneğinde kurulum için Şimdi güncelle düğmesine bas.";
   void SettingsPage(bool visible) {
    Find<Grid>("HomePanel").Visibility=Find<Grid>("HomeFooter").Visibility=visible?Visibility.Collapsed:Visibility.Visible;
    Find<Grid>("SettingsPage").Visibility=visible?Visibility.Visible:Visibility.Collapsed;
@@ -254,6 +254,7 @@ namespace Air5Control {
    Find<Button>("InstallNow").Visibility=has?Visibility.Visible:Visibility.Collapsed;
    Find<Button>("CheckNow").Content=has?"Denetle":"Güncellemeleri denetle";
    installUpdate.Visible=has;
+   UpdateTray();
    if(has) installUpdate.Text="Şimdi güncelle · v"+available.ToString(3);
   }
   void RenderPolicy() {
@@ -269,7 +270,7 @@ namespace Air5Control {
     Find<System.Windows.Shapes.Ellipse>("Selected"+i).Visibility=chosen?Visibility.Visible:Visibility.Collapsed;
     System.Windows.Automation.AutomationProperties.SetItemStatus(b,chosen?"Seçili":"");
    }
-   Text("PolicyHint",testMode?"Önizlemede tercihler kaydedilmez.":policy==Updates.Policy.Manual?"Denetlemek için sağdaki düğmeyi kullan.":"GitHub açılıştan 20 saniye sonra ve ardından 6 saatte bir denetlenir.");
+   Text("PolicyHint",testMode?"Önizlemede tercihler kaydedilmez.":policy==Updates.Policy.Manual?"Bildirimler kapalı. Yeni sürüm uyarısı için “Bildir, ben kurayım” seçeneğini seç.":"GitHub açılıştan 20 saniye sonra ve ardından 6 saatte bir denetlenir.");
    Find<Button>("CheckNow").IsEnabled=Find<Button>("InstallNow").IsEnabled=checkUpdate.Enabled=installUpdate.Enabled=!testMode && !checking;
   }
   void ChoosePolicy(int i) {
@@ -301,8 +302,11 @@ namespace Air5Control {
    string name="v"+v.ToString(3);
    UpdateState(name+" hazır",installing?"Paket indiriliyor ve doğrulanıyor…":"Kurulumdan sonra Air5 Control yeniden açılacak.",name+" hazır");
    if(announce && !testMode && notified!=v) {
-    notified=v;
-    try { tray.ShowBalloonTip(9000,"Air5 Control "+name+" hazır",installing?"Yeni sürüm otomatik kuruluyor.":"Sürüm notlarını görmek ve güncellemek için tıkla.",Forms.ToolTipIcon.Info); }
+    try {
+     tray.ShowBalloonTip(9000,"Air5 Control "+name+" hazır",installing?"Yeni sürüm otomatik kuruluyor.":"Sürüm notlarını görmek için tıkla. Kurulumu sen başlatırsın.",Forms.ToolTipIcon.Info);
+     notified=v;
+     Updates.Log("NOTIFICATION_REQUESTED "+name);
+    }
     catch(Exception ex) { Updates.Log("NOTIFICATION "+ex.Message); }
     Updates.Log("AVAILABLE "+name+" "+policy);
    }
@@ -425,7 +429,7 @@ namespace Air5Control {
    trayCase.Text="Şarj kutusu: "+Find<TextBlock>("CaseValue").Text;
    trayStatus.Text=Find<TextBlock>("ConnectionText").Text+" · "+Find<TextBlock>("ModeText").Text;
    trayAudio.Text=Find<TextBlock>("AudioText").Text;
-   string tip="Air5 Pro | Sol "+Find<TextBlock>("LeftValue").Text+" | Sağ "+Find<TextBlock>("RightValue").Text+" | Kutu "+Find<TextBlock>("CaseValue").Text;
+   string tip=(available==null?"Air5 Pro":"v"+available.ToString(3)+" hazır")+" | Sol "+Find<TextBlock>("LeftValue").Text+" | Sağ "+Find<TextBlock>("RightValue").Text+" | Kutu "+Find<TextBlock>("CaseValue").Text;
    tray.Text=tip.Length>63?tip.Substring(0,63):tip;
   }
   void ShowWindow() { window.Opacity=1; window.ShowInTaskbar=true; window.ShowActivated=true; window.WindowState=WindowState.Normal; window.Show(); window.Activate(); }
@@ -701,7 +705,7 @@ namespace Air5Control {
   }
   public void PreviewSettings(bool incoming) {
    SettingsPage(true);
-   if(incoming) ShowAvailable(new Version(2,2,1,0),"### Örnek sürüm notları\n\n- Bildirimden sürüm notlarına geçebilirsin.\n- Kurulumdan sonra uygulama yeniden açılır.\n- Bu örnekte güncelleme yapılmaz.",false);
+   if(incoming) ShowAvailable(new Version(2,2,2,0),"### Örnek sürüm notları\n\n- Bildirimden sürüm notlarına geçebilirsin.\n- Kurulumdan sonra uygulama yeniden açılır.\n- Bu örnekte güncelleme yapılmaz.",false);
    else ShowCurrentVersion(new DateTime(2026,12,16,18,42,0));
   }
   public void FinishPreview() { Cleanup(); }
@@ -713,11 +717,13 @@ namespace Air5Control {
    if(window.IsVisible || window.ShowInTaskbar || trayStartup.Enabled || policies[0].Enabled || checkUpdate.Enabled || updateTimer.IsEnabled) throw new Exception("Hidden startup failed");
    Find<Button>("SettingsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
    if(Find<Grid>("SettingsPage").Visibility!=Visibility.Visible || !Find<TextBlock>("NotesContent").Text.Contains("Ayarlar") || Find<Button>("InstallNow").Visibility!=Visibility.Collapsed) throw new Exception("Settings page");
-   ShowAvailable(new Version(2,2,1,0),"**Yeni özellikler**",false);
+   ShowAvailable(new Version(2,2,2,0),"**Yeni özellikler**",false);
    if(Find<Button>("InstallNow").Visibility!=Visibility.Visible || Find<TextBlock>("NotesContent").Text!="Yeni özellikler" || Find<System.Windows.Shapes.Ellipse>("UpdateDot").Visibility!=Visibility.Visible) throw new Exception("Notification badge");
+   if(!tray.Text.Contains("v2.2.2 hazır") || !tray.Text.Contains("Kutu")) throw new Exception("Pending update tooltip");
    Find<Button>("SwitchNotes").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
    if(Find<TextBlock>("NotesContent").Text!=InstalledNotes) throw new Exception("Installed release notes");
    ShowCurrentVersion(DateTime.Now);
+   if(tray.Text.Contains("hazır") || !tray.Text.Contains("Kutu")) throw new Exception("Stale tray update");
    Find<Button>("BackButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
    if(Find<Grid>("HomePanel").Visibility!=Visibility.Visible || Find<Button>("InstallNow").Visibility!=Visibility.Collapsed) throw new Exception("Back button");
    Battery("Left",90); Battery("Right",80); Battery("Case",70); Mode(1);
@@ -742,7 +748,7 @@ namespace Air5Control {
    Run(delegate { throw new InvalidOperationException("SIMULATED DISCONNECT TEST"); }).GetAwaiter().GetResult();
    if(closing || !window.IsVisible || reconnect.Due(DateTime.UtcNow) || trayModes[0].Enabled) throw new Exception("Failure recovery failed");
    RequestExit(); if(!closing || tray.Visible || timer.IsEnabled) throw new Exception("Exit cleanup failed");
-   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tray-test.txt"),"PASS: settings, badge, notes, manual install visibility, version and update time; hidden startup; tray batteries/modes; audio absent blocks automatic and manual BLE connection; disconnect resets audio settling and cooldown; game labels and unknown-state disabling; concurrent operations blocked; failure retry; restore/close/exit. No Bluetooth operations or startup registry changes.");
+   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tray-test.txt"),"PASS: pending version tooltip, settings, badge, notes, manual install visibility, version and update time; hidden startup; tray batteries/modes; audio absent blocks automatic and manual BLE connection; disconnect resets audio settling and cooldown; game labels and unknown-state disabling; concurrent operations blocked; failure retry; restore/close/exit. No Bluetooth operations or startup registry changes.");
   }
  }
  public static class Program {

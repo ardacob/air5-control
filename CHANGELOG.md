@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1 — 2026-12-16
+
+- Show the pending release alongside battery levels in the tray tooltip.
+- Explain the lack of background notifications in manual-only mode.
+- Log notification requests separately and retry failed requests at the next scheduled check.
+
 ## 2.2.0 — 2026-12-16
 
 - Add a Settings screen with offline release notes and a preview of the latest GitHub release.

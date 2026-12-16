@@ -1,4 +1,4 @@
-Air5 Control 2.2.0  /  Windows taşınabilir sürüm
+Air5 Control 2.2.1  /  Windows taşınabilir sürüm
 
 Beyaz Air5 Pro her iki temada da görünür. Sağ üstteki güneş açık temaya,
 ay ise koyu temaya geçirir. Ana uygulama ilk çalıştırmada koyu tema ile
@@ -27,6 +27,7 @@ Güncellemeler
 Dişli simgesinden Ayarlar'ı aç. Sürüm notlarını burada okuyabilirsin.
 Bildir, ben kurayım seçiliyken yeni sürüm için bir bildirim ve turuncu nokta
 görünür. Güncellemeleri denetle yalnızca sürümü ve notları kontrol eder.
+Yeni sürüm varsa tepsi simgesinin üzerine gelerek sürüm numarasını görebilirsin.
 Paketi indirip kurmak için Şimdi güncelle'ye bas.
 Otomatik kur seçeneği onay beklemeden kurar. Yalnızca elle denetle seçeneği
 arka plan denetimlerini durdurur. Normalde ilk denetim açılıştan 20 saniye
