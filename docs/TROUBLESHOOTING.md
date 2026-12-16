@@ -16,7 +16,15 @@ Windows Ses ayarlarında veya ses karıştırıcısında doğru çıkışın se�
 
 ## Pil var ama ses bağlantısı yok
 
-v1.6, ses çıkışı kaybolunca kontrol kanalını bırakır. Uygulama sürümünü kontrol et. connection.log içindeki WAIT_AUDIO / AUDIO_READY / CONNECTED sırasını incele. CONNECTED sadece kontrol kanalını ifade eder. Windows durumu ile duyulan ses hâlâ çelişiyorsa yeniden üretme adımlarını bir issue'da paylaş.
+v1.6 ve sonrası ses çıkışı kaybolunca kontrol kanalını bırakır. Uygulama sürümünü kontrol et. connection.log içindeki WAIT_AUDIO / AUDIO_READY / CONNECTED sırasını incele. CONNECTED sadece kontrol kanalını ifade eder. Windows durumu ile duyulan ses hâlâ çelişiyorsa yeniden üretme adımlarını bir issue'da paylaş.
+
+## Mod geç değişiyor
+
+Kulaklık ilk sorguda eski modu bildirebilir. 2.0.1 sorguyu kendisi tekrarlar. Düğme yeniden etkinleşene kadar bekle. Sonuç doğrulanamazsa Yenile ile durumu kontrol et. connection.log içindeki MODE_READ ve GAME_READ kayıtları istenen ve bildirilen değerleri gösterir.
+
+## Ekranda ÖRNEK VERİ yazıyor
+
+Demo açık. Gerçek kulaklığa bağlanmak için Air5-Control.exe dosyasını çalıştır ve tepsi simgesine çift tıkla.
 
 ## Oyun modu etkinleşmiyor
 
@@ -36,7 +44,7 @@ Windows ile başlat menü öğesinin işaretli olduğundan emin ol. EXE taşınd
 
 ## Kaynak derleme hatası
 
-Windows PowerShell 5.1 kullan; pwsh yerine powershell.exe. .NET Framework 4.8/WPF ve Windows System32/WinMetadata referansları gereklidir. src içindeki iki C# dosyası, XAML, simge ve manifest yerinde olmalıdır.
+Windows PowerShell 5.1 kullan; pwsh yerine powershell.exe. .NET Framework 4.8/WPF ve Windows System32/WinMetadata referansları gereklidir. src içindeki iki C# dosyası, XAML, Air5-White.png, simge ve manifest yerinde olmalıdır.
 
 ## Log paylaşımı
 

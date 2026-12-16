@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.1 — 2026-12-16
+
+- Send one mode change and check the reported state up to four times when the earbuds still return the previous value.
+- Record the requested and reported listening and game modes for each check.
+- Test immediate, delayed, mismatched and missing replies.
+- Verified ANC, transparency, normal mode, both game-mode transitions and battery readings on Air5 Pro. The owner confirmed audible playback.
+
+## 2.0 — 2026-12-16 · Design preview
+
+- Introduce a two-column layout, a white Air5 Pro cover, light and dark themes and low-battery indicators.
+- Add an offline demo and keep the audio-first connection sequence introduced in 1.6.
+- Archive this preview as source only. See the [full history](docs/RELEASE-HISTORY.md).
+
 ## 1.6 — 2026-10-17
 
 - Wait for an active Air5 Pro Windows audio endpoint before opening BLE.

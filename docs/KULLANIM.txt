@@ -1,56 +1,39 @@
-AIR5 CONTROL 1.6 — SON PAKET
-SOUNDPEATS Air5 Pro için Windows uygulaması
+Air5 Control 2.0.1  /  Windows taşınabilir sürüm
 
-BAŞLATMA
-ZIP'i kalıcı bir klasöre çıkartıp Air5-Control.exe'yi çalıştır.
-Kurulum veya yönetici yetkisi gerekmez.
-Kulaklık önceden Windows Bluetooth ayarlarında eşleştirilmiş olsun.
-Uygulama doğrudan sistem tepsisinde açılır.
-Simge görünmüyorsa saatin yanındaki gizli simgeler bölümüne bak.
+Beyaz Air5 Pro her iki temada da görünür. Sağ üstteki güneş açık temaya,
+ay ise koyu temaya geçirir. Ana uygulama ilk çalıştırmada koyu tema ile
+açılır ve sonraki açılışlar için tercihini kullanıcı hesabında saklar.
+Demo her seferinde koyu temayla açılır ve seçimlerini kaydetmez.
 
-TEPSİ MENÜSÜ
-Simgeye çift tık: ana pencereyi aç.
-Sağ tık: ANC, Şeffaflık, Normal ve Oyun modu; pil bilgileri ve yenileme.
-Windows ile başlat: otomatik başlatmayı aç/kapat.
-Çıkış: uygulamayı tamamen kapat.
-Penceredeki X veya küçült düğmesi uygulamayı tepsiye gizler.
+Tasarımı denemek için Air5-Demo.exe dosyasını aç.
+Bu sürüm kulaklığa komut göndermez ve başlangıç ayarını değiştirmez.
+Mevcut uygulamayı kapatman gerekmez. Demo penceresinde ÖRNEK VERİ yazar.
+• ANC, Şeffaflık ve Normal düğmelerinden birini seç.
+• Oyun modu satırına tıklayarak anahtarı değiştir.
+• Yenile ile düşük pil ve kutu pilinin okunamadığı örneğe geç. Tekrar basınca normal değerlere döner.
+• Bağlantıyı kes ve Bağlan ile bekleme durumunu dene. X demoyu kapatır.
 
-OTOMATİK BAĞLANTI
-Kulaklık kapalıyken uygulama açık kalır.
-Önce Windows ses çıkışının hazır olmasını bekler, ardından kontrol bağlantısını açar.
-Ses bağlantısı ve kontrol bağlantısı arayüzde ayrı gösterilir.
-Ses çıkışı en az 8 saniye kararlı görünmelidir; zamanlama birkaç saniye uzayabilir.
-Bağlantı kopunca kontrol kanalı bırakılır; ses çıkışı geri gelince yeniden denenir.
-Başarısız denemeler arasında en az 15 saniye beklenir.
-Kulaklık modu, oyun modu veya EQ ayarı yeniden bağlanırken otomatik uygulanmaz.
-Uygulama varsayılan Windows ses çıkışını değiştirmez.
+Gerçek kulaklıkla kullanmak için
+1. Eski sürümü sistem tepsisinden Çıkış ile kapat. ZIP'i kalıcı bir klasöre çıkart.
+2. Air5-Control.exe dosyasını aç. Pencereyi açmak için tepsi simgesine çift tıkla.
+   Doğrudan pencereyle başlatmak için Air5-Control.exe --show kullanabilirsin.
+3. Kulaklığı Windows'a bağla. Ses çıkışı en az 8 saniye kararlı olduktan sonra
+   kontrol kanalı açılır. Kesinti olursa uygulama kendisi tekrar dener.
+4. Tepsi simgesine sağ tıklayarak pil seviyelerini, ses durumunu ve modları görebilir,
+   oyun modunu değiştirebilir ve Windows ile başlat seçeneğini yönetebilirsin.
+   X ve küçültme ana uygulamayı tepsiye yollar. Kapatmak için menüden Çıkış'ı seç.
 
-PİL VE SES KONTROLLERİ
-Sol ve sağ kulaklık pili; cihaz bildiriyorsa şarj kutusu pili gösterilir.
-Pil ve mod bilgileri yaklaşık 30 saniyede bir yenilenir.
-Kutu pili cihazın bildirdiği son değerdir. Bilgi alınamazsa tire görünür.
-Mod değişiklikleri cihazdan yeniden okunarak doğrulanır.
-Oyun modu durumu okunamazsa düğmesi etkinleştirilmez.
-EQ, adaptif EQ veya ana kazanç komutu gönderilmez.
-Normal ile ANC arasındaki bas farkı kulaklığın kendi dokunmatik kontrolünde de gözlenmiştir.
+Otomatik başlatma tercihi 1.6 ile ortaktır. İlk kullanımda varsayılan olarak açıktır.
+Açıksa gerçek uygulama kendi konumunu Windows başlangıcına kaydeder. Eski sürüme
+dönmek için yenisinden çıkıp eskisini bir kez çalıştır. Kaldırmadan önce Windows
+ile başlat seçeneğini kapat ve Çıkış'ı seç.
 
-GÜNCELLEME VE KALDIRMA
-Eski sürümü önce tepsi menüsünden Çıkış ile kapat.
-Bu paketi kalıcı konumuna çıkartıp yeni EXE'yi bir kez çalıştır.
-Otomatik başlatma açıksa yeni konum kaydedilir.
-Klasörü taşırsan EXE'yi yeni konumdan bir kez çalıştır.
-Silmeden önce Windows ile başlat seçeneğini kapatıp Çıkış yap.
+Pil ve mod bilgileri yaklaşık 30 saniyede bir okunur. Kutu bilgisi kulaklığın
+bildirdiği son değerdir. Bilinmeyen pil seviyesi — ile gösterilir.
+Mod değişiklikleri yeniden sorgulanır. EQ ve adaptif EQ için komut gönderilmez.
+Yerel tanılama kayıtları gerektiğinde connection.log ve air5.log içine yazılır.
 
-DOĞRULAMA
-17 Ekim 2026'da kullanıcı kendi Air5 Pro'sunda:
-- Kutuya koyup çıkardıktan sonra otomatik yeniden bağlantıyı,
-- Video sesinin gelmesini,
-- Oyun modu açma/kapatmayı doğruladı.
-Ses hazır → bekleme → kontrol bağlantısı sırası ve oyun durumu logda da doğrulandı.
-Bu paketteki EXE, kullanıcının test ettiği v1.6 ile aynı dosyadır.
+Sürüm 2.0.1 için arayüz, paket doğrulama ve tepsi testleri yapıldı.
+SOUNDPEATS Air5 Pro üzerinde pil okuma, ANC, Şeffaflık, Normal ve oyun modunu açıp kapatma doğrulandı. Dinleme ve oyun modlarında tek komut gönderilir. Önceki değer gelirse durum en fazla dört kez sorgulanır. Kullanıcı sesin geldiğini doğruladı. Windows ses çıkışını bekleyen bağlantı sırası korundu.
 
-TANI VE KAYNAK
-connection.log bağlantı ve oyun modu olaylarını, air5.log hata ayrıntılarını kaydeder.
-Bu dosyalar gerektiğinde EXE'nin yanına yazılır; eski test logları pakete dahil değildir.
-src ve Derle.ps1 kaynak/derleme dosyalarıdır; çalıştırmak için EXE yeterlidir.
-Teknik ayrıntılar TEKNIK.txt içindedir.
+Kaynak dosyalar src klasöründe. Derle.ps1, Windows PowerShell 5.1 ile iki EXE'yi üretir.

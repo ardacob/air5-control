@@ -1,6 +1,6 @@
 # Protokol notları
 
-Bu belge Air5 Pro üzerinde doğrulanan kısa BLE çerçevesini ve v1.6'nın izin verdiği komutları açıklar. Başka SOUNDPEATS modelleri için uyumluluk iddiası değildir.
+Bu belge Air5 Pro üzerinde doğrulanan kısa BLE çerçevesini ve v2.0.1'in izin verdiği komutları açıklar. Başka SOUNDPEATS modelleri için uyumluluk iddiası değildir.
 
 ## BLE kanalı
 
@@ -44,7 +44,7 @@ Firmware yanıtının başarı durumundan sonraki ASCII yükü gösterilir.
 
 ## Yazma ve doğrulama
 
-SET bir kez gönderilir. Yaklaşık 450 ms sonra ilgili GET ile gerçek durum okunur. Geri okunan durum hedefle eşleşmiyorsa başarı gösterilmez. Bir GET yanıtı alınamazsa en fazla iki sorgu denenir.
+SET yalnızca bir kez gönderilir. VerifySetting, önceki durum dönüyorsa 450, 650, 900 ve 1400 ms aralıklarla en fazla dört GET turu yapar. Doğru değer alındığında bekleme sona erer. Yanıt yoksa Query aynı GET isteğini bir kez daha dener. Geçerli değer alınamazsa doğrulama durur. Yalnızca hedefle eşleşen yanıt başarı sayılır.
 
 Earbuds.Validate, izinli paket şekli ve değer aralıkları dışındaki yazmaları engeller. EQ, kazanç, reset, codec veya firmware komutları bu uygulamanın izin listesinde yoktur.
 

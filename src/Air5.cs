@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -19,6 +19,8 @@ using Windows.Devices.Enumeration;
 using Windows.Foundation;
 using Windows.Storage.Streams;
 
+[assembly: System.Reflection.AssemblyVersion("2.0.1.0")]
+[assembly: System.Reflection.AssemblyProduct("Air5 Control")]
 namespace Air5Control {
  public static class Startup {
   const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -120,19 +122,31 @@ namespace Air5Control {
    }
    return null;
   }
-  public async Task<bool> SetMode(int mode) {
-   Drain(); await Send(ModePacket(mode)); // Never retry a SET.
-   await Task.Delay(450);
-   var actual=Scalar(await Query(16),16,2);
-   return actual.HasValue && actual.Value==mode;
+  // A mode change can be audible before the device starts reporting the new value.
+  // Issue a single write and poll only the corresponding status characteristic.
+  public static async Task<int?> VerifySetting(int target,Func<Task<int?>> read,Func<int,Task> delay,Action<int,int?> observe) {
+   int? actual=null;
+   int attempt=0;
+   foreach(int wait in new[]{450,650,900,1400}) {
+    await delay(wait);
+    actual=await read();
+    observe(++attempt,actual);
+    // Query already retries a missing response.
+    if(actual==target || !actual.HasValue) break;
+   }
+   return actual;
+  }
+  public async Task<int?> SetMode(int mode,Action<int,int?> observe) {
+   Drain(); await Send(ModePacket(mode));
+   return await VerifySetting(mode,async delegate { return Scalar(await Query(16),16,2); },Task.Delay,observe);
   }
   public static byte[] GamePacket(int state) {
    if(state!=0 && state!=1) throw new ArgumentException("Game state not allowed");
    return new byte[]{0,10,3,15,(byte)state};
   }
-  public async Task<int?> SetGame(int state) {
-   Drain(); await Send(GamePacket(state)); await Task.Delay(450);
-   return Scalar(await Query(14),14,1);
+  public async Task<int?> SetGame(int state,Action<int,int?> observe) {
+   Drain(); await Send(GamePacket(state));
+   return await VerifySetting(state,async delegate { return Scalar(await Query(14),14,1); },Task.Delay,observe);
   }
   public void Dispose() {
    Ready=false;
@@ -155,28 +169,39 @@ namespace Air5Control {
   AudioSnapshot ProbeAudio() { return testMode?new AudioSnapshot():AudioOutput.Read(); }
   bool CheckAudio() {
    audio=ProbeAudio(); audioStable=audioGate.Observe(audio,DateTime.UtcNow);
-   Text("AudioText",audio.Ready?"Ses çıkışı: hazır":"Ses çıkışı: bekleniyor");
+   Text("AudioText",audio.Ready?"Ses çıkışı hazır":"Ses çıkışı bekleniyor");
    Find<TextBlock>("AudioText").ToolTip=audio.Detail;
    string info=(audio.Ready?"READY | ":"WAIT | ")+audio.Detail;
    if(info!=lastAudioLog) { ConnectionLog(audio.Ready?"AUDIO_READY":"WAIT_AUDIO",audio.Detail); lastAudioLog=info; }
    if(!audio.Ready) {
     audioGate.Reset(); LostConnection("Windows ses çıkışı hazır değil; BLE bırakılıyor"); buds.Dispose(); ResetValues();
-    Status("Ses bağlantısı bekleniyor",false); Message("Önce Windows ses bağlantısı bekleniyor. Kontrol bağlantısı henüz açılmayacak.");
+    Status("Kontrol çevrimdışı",false); Message("Air5 Pro'yu Windows'a bağla. Ses hazır olunca kontroller açılacak.");
    }
    return audio.Ready;
   }
   void Game(int? state) {
-   game=state; Text("GameText",state==1?"Açık":state==0?"Kapalı":"Durum okunamadı");
-   Find<Button>("GameButton").Content=state==1?"Oyun modunu kapat":"Oyun modunu aç";
+   game=state; Text("GameText",state==1?"Açık":state==0?"Kapalı":"—");
+   var button=Find<Button>("GameButton");
+   button.ToolTip=state==1?"Oyun modunu kapat":state==0?"Oyun modunu aç":"Oyun modu bilgisi alınamadı";
+   System.Windows.Automation.AutomationProperties.SetName(button,(string)button.ToolTip);
+   Find<Border>("Switch").SetResourceReference(Border.BackgroundProperty,state==1?"Accent":"SwitchOff");
+   var thumb=Find<System.Windows.Shapes.Ellipse>("Thumb");
+   thumb.HorizontalAlignment=state==1?HorizontalAlignment.Right:state==0?HorizontalAlignment.Left:HorizontalAlignment.Center;
+   thumb.Visibility=state.HasValue?Visibility.Visible:Visibility.Hidden;
    if(trayGame!=null) { trayGame.Checked=state==1; trayGame.Text=state==1?"Oyun modu: Açık":state==0?"Oyun modu: Kapalı":"Oyun modu: Durum bilinmiyor"; }
    Enable();
+  }
+  Action<int,int?> ObserveSetting(string name,int target) {
+   return delegate(int attempt,int? value) {
+    ConnectionLog(name+"_READ","İstenen="+target+"; Okuma="+attempt+"; Okunan="+(value.HasValue?value.ToString():"Yanıt yok"));
+   };
   }
   async Task ChangeGame() {
    if(!CheckAudio() || !buds.Ready || !game.HasValue) return;
    int target=game==1?0:1; Message("Oyun modu değiştiriliyor…");
-   int? actual=await buds.SetGame(target); Game(actual);
+   int? actual=await buds.SetGame(target,ObserveSetting("GAME",target)); if(!CheckAudio()) return; Game(actual);
    ConnectionLog("GAME_SET","İstenen="+target+"; Okunan="+(actual.HasValue?actual.ToString():"Yanıt yok"));
-   Message(actual==target?"Oyun modu kulaklıktan okunarak doğrulandı.":"Oyun modu değişikliği doğrulanamadı.");
+   Message(actual==target?"Oyun modu güncellendi.":"Oyun modu değişikliği doğrulanamadı.");
   }
   string lastFailure;
   bool connectionConfirmed; int connectionAttempts;
@@ -197,7 +222,9 @@ namespace Air5Control {
   }
   Forms.NotifyIcon tray; Forms.ContextMenuStrip trayMenu;
   Forms.ToolStripMenuItem trayStatus, trayAudio, trayLeft, trayRight, trayCase, trayRefresh, trayConnect, trayStartup, trayGame;
-  readonly bool testMode;
+  readonly bool testMode, demo;
+  bool ControlsReady { get { return demo ? demoConnected : buds.Ready; } }
+  bool demoConnected, demoLow;
   readonly Forms.ToolStripMenuItem[] trayModes=new Forms.ToolStripMenuItem[3];
   System.Drawing.Icon trayIcon;
   void InitTray() {
@@ -205,7 +232,7 @@ namespace Air5Control {
    trayMenu.Items.Add("Air5 Control'ü aç",null,delegate { ShowWindow(); });
    trayMenu.Items.Add(new Forms.ToolStripSeparator());
    trayStatus=new Forms.ToolStripMenuItem("Bağlantı bekleniyor"){Enabled=false}; trayMenu.Items.Add(trayStatus);
-   trayAudio=new Forms.ToolStripMenuItem("Ses çıkışı: bekleniyor"){Enabled=false}; trayMenu.Items.Add(trayAudio);
+   trayAudio=new Forms.ToolStripMenuItem("Ses çıkışı bekleniyor"){Enabled=false}; trayMenu.Items.Add(trayAudio);
    trayLeft=new Forms.ToolStripMenuItem(){Enabled=false}; trayRight=new Forms.ToolStripMenuItem(){Enabled=false}; trayCase=new Forms.ToolStripMenuItem(){Enabled=false};
    trayMenu.Items.AddRange(new Forms.ToolStripItem[]{trayLeft,trayRight,trayCase,new Forms.ToolStripSeparator()});
    string[] labels={"Normal","ANC · Gürültü engelleme","Şeffaflık"};
@@ -223,7 +250,7 @@ namespace Air5Control {
    trayMenu.Items.Add(trayStartup);
    trayMenu.Items.Add("Çıkış",null,delegate { RequestExit(); });
    trayIcon=System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location);
-   tray=new Forms.NotifyIcon(){Icon=trayIcon,ContextMenuStrip=trayMenu,Text="Air5 Control",Visible=true};
+   tray=new Forms.NotifyIcon(){Icon=trayIcon,ContextMenuStrip=trayMenu,Text="Air5 Control",Visible=!demo};
    tray.DoubleClick+=delegate { ShowWindow(); };
    UpdateTray();
   }
@@ -242,22 +269,94 @@ namespace Air5Control {
   void RequestExit() { exitRequested=true; HideWindow(); if(!busy) window.Close(); }
   void Cleanup() { ConnectionLog("EXIT","Uygulama kapatıldı"); closing=true; timer.Stop(); buds.Dispose(); tray.Visible=false; tray.Dispose(); trayMenu.Dispose(); if(trayIcon!=null) trayIcon.Dispose(); }
   T Find<T>(string name) where T:class { return window.FindName(name) as T; }
-  static Brush Brush(string hex) { return (Brush)new BrushConverter().ConvertFromString(hex); }
+  bool dark;
+  static Color Tone(string hex) { return (Color)ColorConverter.ConvertFromString("#"+hex); }
+  void Paint(string key,string day,string night) {
+   var brush=new SolidColorBrush(Tone(dark?night:day));
+   brush.Freeze(); window.Resources[key]=brush;
+  }
+  void ApplyTheme(bool useDark) {
+   dark=useDark;
+   Paint("Page","FAF9F6","101113");
+   Paint("Ink","222221","F6F6F7");
+   Paint("Sub","666460","B1B3BB");
+   Paint("Accent","FF602B","FF7848");
+   Paint("Edge","D6D3CD","313236");
+   Paint("Surface","FFFFFF","1B1C20");
+   Paint("Outline","E3E0D9","323439");
+   Paint("Track","DCD9D2","444549");
+   Paint("DemoInk","A73C12","FF966F");
+   Paint("Rule","DAD7D0","38393E");
+   Paint("Secondary","575551","CBCBD1");
+   Paint("Meter","343331","F0F0F1");
+   Paint("Action","EDEBE5","303136");
+   Paint("Ring","C8C5BE","686A72");
+   Paint("On","248454","6BDD9C");
+   Paint("Off","A59E92","94969D");
+   Paint("SwitchOff","CAC8C3","51535C");
+   Paint("Low","B63912","FF9872");
+   Paint("Selected","222321","35241E");
+   Paint("SelectedLine","222321","FF8456");
+   Paint("SelectedInk","FFFFFF","FFF7F2");
+   Paint("SelectedSub","D2D1CB","E7C4B4");
+   Paint("Tick","FF6938","FF7947");
+   Paint("Hover","0F908070","0FFFFFFF");
+   Paint("Focus","EC5F23","FFB38B");
+   Paint("Arc1","85FFFFFF","27FFE8D9");
+   Paint("Arc2","A3FFFFFF","3EFFD8C6");
+   Paint("Arc3","D8FFFFFF","56FFCCB0");
+   var cover=new RadialGradientBrush();
+   cover.Center=new System.Windows.Point(.5,.46); cover.GradientOrigin=new System.Windows.Point(.5,.46);
+   cover.RadiusX=.74; cover.RadiusY=.59;
+   cover.GradientStops.Add(new GradientStop(Tone(dark?"573B32":"CFB29F"),0));
+   cover.GradientStops.Add(new GradientStop(Tone(dark?"302828":"E8D7C8"),.55));
+   cover.GradientStops.Add(new GradientStop(Tone(dark?"1B1C20":"F0EEE8"),1));
+   cover.Freeze(); window.Resources["Cover"]=cover;
+   var halo=new RadialGradientBrush();
+   halo.GradientStops.Add(new GradientStop(Tone(dark?"C5D6855D":"FFF0DF"),0));
+   halo.GradientStops.Add(new GradientStop(Tone(dark?"67B26A50":"90D5AA91"),.5));
+   halo.GradientStops.Add(new GradientStop(Tone(dark?"00C35828":"00F5C3A2"),1));
+   halo.Freeze(); window.Resources["Halo"]=halo;
+   var toggle=Find<Button>("ThemeButton");
+   toggle.ToolTip=dark?"Açık temaya geç":"Koyu temaya geç";
+   System.Windows.Automation.AutomationProperties.SetName(toggle,(string)toggle.ToolTip);
+   Find<System.Windows.Shapes.Path>("Sun").Visibility=dark?Visibility.Visible:Visibility.Collapsed;
+   Find<System.Windows.Shapes.Path>("Moon").Visibility=dark?Visibility.Collapsed:Visibility.Visible;
+  }
+  void InitTheme() {
+   bool initialDark=true;
+   if(!testMode) {
+    try { using(var key=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Air5Control")) {
+     if(key!=null) initialDark=!String.Equals(key.GetValue("Theme") as string,"Light",StringComparison.Ordinal);
+    }} catch(Exception ex) { Log(ex); }
+   }
+   ApplyTheme(initialDark);
+   Find<Button>("ThemeButton").Click+=delegate {
+    ApplyTheme(!dark);
+    if(!testMode) {
+     try { using(var key=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\Air5Control")) key.SetValue("Theme",dark?"Dark":"Light"); }
+     catch(Exception ex) { Log(ex); Message("Tema değişti ancak tercih kaydedilemedi."); }
+    }
+   };
+  }
   void Text(string name,string value) { Find<TextBlock>(name).Text=value; }
-  void Message(string value) { Text("Message",value); }
-  void Status(string value,bool connected) { Find<Button>("ConnectButton").Content=connected?"Yeniden bağlan":"Bağlan"; Text("ConnectionText",value); Find<System.Windows.Shapes.Ellipse>("StatusDot").Fill=Brush(connected?"#6ED8EE":"#8492A6"); UpdateTray(); }
+  void Message(string value) { Text("Message",value); Find<TextBlock>("Message").ToolTip=value; }
+  void Status(string value,bool connected) { Find<Button>("ConnectButton").Content=connected?"Yeniden bağlan":"Bağlan"; Text("ConnectionText",value); Find<System.Windows.Shapes.Ellipse>("StatusDot").SetResourceReference(System.Windows.Shapes.Shape.FillProperty,connected?"On":"Off"); UpdateTray(); }
   void Enable() {
-   Find<Button>("ConnectButton").IsEnabled=!busy; Find<Button>("RefreshButton").IsEnabled=!busy && buds.Ready;
-   foreach(string id in new[]{"AncButton","TransparencyButton","NormalButton"}) Find<Button>(id).IsEnabled=!busy && buds.Ready;
-   trayConnect.Enabled=!busy && !exitRequested; trayRefresh.Enabled=!busy && buds.Ready && !exitRequested;
-   foreach(var item in trayModes) item.Enabled=!busy && buds.Ready && !exitRequested;
-   Find<Button>("GameButton").IsEnabled=!busy && buds.Ready && game.HasValue && !exitRequested;
-   trayGame.Enabled=!busy && buds.Ready && game.HasValue && !exitRequested;
+   Find<Button>("ConnectButton").IsEnabled=!busy; Find<Button>("RefreshButton").IsEnabled=!busy && ControlsReady;
+   foreach(string id in new[]{"AncButton","TransparencyButton","NormalButton"}) Find<Button>(id).IsEnabled=!busy && ControlsReady;
+   trayConnect.Enabled=!busy && !exitRequested; trayRefresh.Enabled=!busy && ControlsReady && !exitRequested;
+   foreach(var item in trayModes) item.Enabled=!busy && ControlsReady && !exitRequested;
+   Find<Button>("GameButton").IsEnabled=!busy && ControlsReady && game.HasValue && !exitRequested;
+   trayGame.Enabled=!busy && ControlsReady && game.HasValue && !exitRequested;
   }
   void Battery(string prefix,int? value) {
    Text(prefix+"Value",value.HasValue?value+"%":"—");
-   Find<ProgressBar>(prefix+"Bar").Value=value??0;
-   Find<TextBlock>(prefix+"Value").ToolTip=value.HasValue?"Kulaklığın bildirdiği pil seviyesi":"Pil bilgisi alınamadı. Kutu pili her bağlantıda sunulmayabilir.";
+   var bar=Find<ProgressBar>(prefix+"Bar");
+   bar.Value=value??0;
+   bar.SetResourceReference(Control.ForegroundProperty,value<=20?"Low":"Meter");
+   Find<TextBlock>(prefix+"Value").SetResourceReference(TextBlock.ForegroundProperty,value<=20?"Low":"Ink");
+   Find<TextBlock>(prefix+"Value").ToolTip=value.HasValue?"Kulaklığın bildirdiği pil seviyesi":"Pil bilgisi alınamadı.";
    UpdateTray();
   }
   void Mode(int? mode) {
@@ -266,11 +365,21 @@ namespace Air5Control {
    for(int i=0;i<ids.Length;i++) {
     trayModes[i].Checked=mode.HasValue && mode.Value==i;
     var b=Find<Button>(ids[i]); bool selected=mode.HasValue && mode.Value==i;
-    b.Background=Brush(selected?"#193B48":"#131D2A"); b.BorderBrush=Brush(selected?"#6ED8EE":"#253245");
+    string prefix=ids[i].Replace("Button","");
+    b.SetResourceReference(Control.BackgroundProperty,selected?"Selected":"Surface");
+    b.SetResourceReference(Control.BorderBrushProperty,selected?"SelectedLine":"Outline");
+    b.SetResourceReference(Control.ForegroundProperty,selected?"SelectedInk":"Ink");
+    Find<TextBlock>(prefix+"Hint").SetResourceReference(TextBlock.ForegroundProperty,selected?"SelectedSub":"Sub");
+    var dot=Find<System.Windows.Shapes.Ellipse>(prefix+"Dot");
+    if(selected) dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,"Tick");
+    else dot.Fill=Brushes.Transparent;
+    dot.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,selected?"Tick":"Ring");
+    Find<System.Windows.Shapes.Path>(prefix+"Tick").Visibility=selected?Visibility.Visible:Visibility.Hidden;
+    System.Windows.Automation.AutomationProperties.SetItemStatus(b,selected?"Seçili":"");
    }
    UpdateTray();
   }
-  void ResetValues() { Battery("Left",null); Battery("Right",null); Battery("Case",null); Mode(null); Game(null); Text("Detail","Pil bilgileri henüz alınmadı."); }
+  void ResetValues() { Battery("Left",null); Battery("Right",null); Battery("Case",null); Mode(null); Game(null); Text("Detail","Pil bilgisi bekleniyor"); Text("VersionText","Air5 Control 2.0.1"); }
   void Log(Exception ex) { if(testMode) return; try { File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"air5.log"),DateTime.Now.ToString("s")+" "+ex+Environment.NewLine); } catch {} }
   async Task Run(Func<Task> action) {
    if(busy || closing || exitRequested) return; busy=true; Enable();
@@ -286,7 +395,10 @@ namespace Air5Control {
    if(!CheckAudio()) { Enable(); return; }
    if(!buds.Ready) {
     LostConnection("Bluetooth bağlantı durumu kesildi");
-    buds.Dispose(); ResetValues(); Status(audioStable?"Kontrol bağlantısı bekleniyor":"Ses bağlantısı hazırlanıyor",false); Enable();
+    buds.Dispose(); ResetValues(); Status(audioStable?"Kontrol bekleniyor":"Kontrol hazırlanıyor",false);
+    if(!audioStable) Message("Ses çıkışı denetleniyor. Ardından kontroller açılacak.");
+    else if(!reconnect.Due(DateTime.UtcNow) && lastFailure==null) Message("Kontrol bağlantısı yeniden denenecek.");
+    Enable();
     if(audioStable && reconnect.Due(DateTime.UtcNow)) await Run(Connect);
    } else if(DateTime.Now-lastRead>=TimeSpan.FromSeconds(30)) await Run(ReadAll);
   }
@@ -304,48 +416,78 @@ namespace Air5Control {
     LostConnection("Pil ve mod sorgularına yanıt alınamadı"); ConnectionLog("NO_RESPONSE","Pil/mod okunamadı; yeniden denenecek"); buds.Dispose(); ResetValues(); Status("Kulaklık bekleniyor",false); Message("Yanıt alınamadı. Otomatik olarak yeniden bağlanılacak."); return;
    }
    Status("Kontrol bağlı",true); lastRead=DateTime.Now;
-   Text("Detail","Son okuma "+lastRead.ToString("HH:mm")+(c.HasValue?" · Pil değerleri kulaklığın bildirdiği son seviyelerdir.":" · Kutu pil bilgisi alınamıyor."));
+   Text("Detail","Son güncelleme  "+lastRead.ToString("HH:mm"));
+   Find<TextBlock>("CaseValue").ToolTip=c.HasValue?"Kutunun bildirdiği son pil seviyesi":"Kutu pil bilgisi alınamadı.";
   }
   async Task Connect() {
    if(connectionConfirmed && !buds.Ready) LostConnection("Kontrol kanalı kesildi; önce ses bağlantısı yeniden beklenecek");
    if(!CheckAudio()) return;
-   if(!audioStable) { Status("Ses bağlantısı hazırlanıyor",false); Message("Ses çıkışının kararlı olması bekleniyor; ardından kontrol bağlantısı açılacak."); return; }
+   if(!audioStable) { Status("Kontrol hazırlanıyor",false); Message("Ses çıkışı hazırlanıyor. Kontroller birkaç saniye içinde açılacak."); return; }
    connectionAttempts++; ConnectionLog("CONNECT_ATTEMPT","Deneme "+connectionAttempts);
    ResetValues(); Status("Bağlanıyor…",false); Message("Air5 Pro ile kontrol bağlantısı kuruluyor…");
    await buds.Connect();
    if(!CheckAudio()) return;
    var fw=await buds.Query(9);
-   if(Earbuds.Matches(fw,9) && fw[4]==0 && fw.Length>5) Text("VersionText","AIR5 CONTROL  /  1.6   ·   "+System.Text.Encoding.ASCII.GetString(fw,5,fw.Length-5).Trim('\0'));
+   if(Earbuds.Matches(fw,9) && fw[4]==0 && fw.Length>5) Text("VersionText","v2.0.1   ·   "+System.Text.Encoding.ASCII.GetString(fw,5,fw.Length-5).Trim('\0'));
    await ReadAll(); if(buds.Ready) {
     connectionConfirmed=true;
     ConnectionLog("CONNECTED","Deneme "+connectionAttempts+"; Sol="+Find<TextBlock>("LeftValue").Text+"; Sağ="+Find<TextBlock>("RightValue").Text+"; Kutu="+Find<TextBlock>("CaseValue").Text+"; Mod="+Find<TextBlock>("ModeText").Text);
-    Message("Hazır. Dinleme modunu aşağıdan değiştirebilirsin.");
+    Message("Air5 Pro kullanıma hazır.");
    }
   }
   async Task Change(int mode) {
    if(!CheckAudio() || !buds.Ready) return;
    Message("Dinleme modu değiştiriliyor…");
-   bool success=await buds.SetMode(mode);
-   Mode(Earbuds.Scalar(await buds.Query(16),16,2));
-   Message(success?"Dinleme modu kulaklıktan yeniden okunarak doğrulandı.":"Mod değişikliği doğrulanamadı. Durum yeniden okundu.");
+   int? actual=await buds.SetMode(mode,ObserveSetting("MODE",mode));
+   if(!CheckAudio()) return;
+   Mode(actual);
+   ConnectionLog("MODE_SET","İstenen="+mode+"; Okunan="+(actual.HasValue?actual.ToString():"Yanıt yok"));
+   Message(actual==mode?"Dinleme modu değiştirildi.":"Mod değişikliği doğrulanamadı. Durum yeniden okundu.");
   }
-  public Controller(Window w,bool startConnection=true,bool startHidden=false) {
-   window=w; testMode=!startConnection;
-   ConnectionLog("START","Air5 Control 1.6; önce ses çıkışı, 8 saniye kararlılık, ardından BLE; yeniden deneme 15 saniye");
+  public Controller(Window w,bool startConnection=true,bool startHidden=false,bool demoMode=false) {
+   window=w; testMode=!startConnection; demo=demoMode && testMode;
+   using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Air5Photo")) {
+    var photo=new BitmapImage();
+    photo.BeginInit();
+    photo.CacheOption=BitmapCacheOption.OnLoad;
+    photo.StreamSource=stream;
+    photo.EndInit();
+    photo.Freeze();
+    Find<Image>("ProductPhoto").Source=photo;
+   }
+   ConnectionLog("START","Air5 Control 2.0.1; önce ses çıkışı, 8 saniye kararlılık, ardından BLE; yeniden deneme 15 saniye");
    if(startHidden) { window.Opacity=0; window.ShowInTaskbar=false; window.ShowActivated=false; }
-   InitTray(); Enable();
-   if(!testMode) { try { bool enabled=Startup.Preferred(); Startup.Set(enabled); trayStartup.Checked=enabled; } catch(Exception ex) { Log(ex); tray.ShowBalloonTip(6000,"Otomatik başlatma ayarlanamadı",ex.Message,Forms.ToolTipIcon.Warning); } }
-   Find<Button>("ConnectButton").Click+=async delegate { await Run(Connect); };
-   Find<Button>("RefreshButton").Click+=async delegate { await Run(async delegate { Message("Pil ve mod bilgileri okunuyor…"); await ReadAll(); if(buds.Ready) Message("Bilgiler güncellendi."); }); };
-   Find<Button>("AncButton").Click+=async delegate { await Run(delegate { return Change(1); }); };
-   Find<Button>("TransparencyButton").Click+=async delegate { await Run(delegate { return Change(2); }); };
-   Find<Button>("NormalButton").Click+=async delegate { await Run(delegate { return Change(0); }); };
-   Find<Button>("GameButton").Click+=async delegate { await Run(ChangeGame); };
-   Find<Button>("Minimize").Click+=delegate { HideWindow(); };
+   InitTheme(); InitTray(); ResetValues(); Enable();
+   if(demo) {
+    Find<TextBlock>("DemoLabel").Visibility=Visibility.Visible;
+    Find<Button>("Minimize").ToolTip="Küçült";
+    Find<Button>("Close").ToolTip="Önizlemeyi kapat";
+    Find<Button>("ConnectButton").Click+=delegate { Demo(!demoConnected); };
+    Find<Button>("RefreshButton").Click+=delegate {
+     demoLow=!demoLow;
+     Battery("Left",demoLow?15:90); Battery("Right",demoLow?20:85); Battery("Case",demoLow?(int?)null:60);
+     Text("Detail","Son güncelleme  "+DateTime.Now.ToString("HH:mm"));
+     Message(demoLow?"Düşük pil örneği. Kutu pil bilgisi alınamadı.":"Örnek değerler yenilendi.");
+    };
+    Find<Button>("AncButton").Click+=delegate { Mode(1); Message("ANC açık."); };
+    Find<Button>("TransparencyButton").Click+=delegate { Mode(2); Message("Şeffaflık açık."); };
+    Find<Button>("NormalButton").Click+=delegate { Mode(0); Message("Normal mod açık."); };
+    Find<Button>("GameButton").Click+=delegate { Game(game==1?0:1); Message(game==1?"Oyun modu açık.":"Oyun modu kapalı."); };
+    Demo(true);
+   } else {
+    if(!testMode) { try { bool enabled=Startup.Preferred(); Startup.Set(enabled); trayStartup.Checked=enabled; } catch(Exception ex) { Log(ex); tray.ShowBalloonTip(6000,"Otomatik başlatma ayarlanamadı",ex.Message,Forms.ToolTipIcon.Warning); } }
+    Find<Button>("ConnectButton").Click+=async delegate { await Run(Connect); };
+    Find<Button>("RefreshButton").Click+=async delegate { await Run(async delegate { Message("Pil ve mod bilgileri okunuyor…"); await ReadAll(); if(buds.Ready) Message("Bilgiler güncellendi."); }); };
+    Find<Button>("AncButton").Click+=async delegate { await Run(delegate { return Change(1); }); };
+    Find<Button>("TransparencyButton").Click+=async delegate { await Run(delegate { return Change(2); }); };
+    Find<Button>("NormalButton").Click+=async delegate { await Run(delegate { return Change(0); }); };
+    Find<Button>("GameButton").Click+=async delegate { await Run(ChangeGame); };
+   }
+   Find<Button>("Minimize").Click+=delegate { if(demo) window.WindowState=WindowState.Minimized; else HideWindow(); };
    Find<Button>("Close").Click+=delegate { window.Close(); };
    Find<Grid>("TitleDrag").MouseLeftButtonDown+=delegate(object s,MouseButtonEventArgs e) { if(e.OriginalSource is TextBlock || e.OriginalSource==Find<Grid>("TitleDrag")) window.DragMove(); };
-   window.StateChanged+=delegate { if(window.WindowState==WindowState.Minimized) HideWindow(); };
-   window.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e) { if(!exitRequested) { e.Cancel=true; HideWindow(); } else Cleanup(); };
+   window.StateChanged+=delegate { if(!demo && window.WindowState==WindowState.Minimized) HideWindow(); };
+   window.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e) { if(!demo && !exitRequested) { e.Cancel=true; HideWindow(); } else Cleanup(); };
    Application.Current.SessionEnding+=delegate { exitRequested=true; };
    bool loaded=false;
    window.Loaded+=async delegate { if(loaded) return; loaded=true; if(startHidden) { HideWindow(); window.Opacity=1; } if(startConnection) await Run(Connect); };
@@ -353,6 +495,47 @@ namespace Air5Control {
    timer.Tick+=async delegate { await Maintain(); };
    if(startConnection) timer.Start();
   }
+  public void Demo(bool connected) {
+   if(!demo) throw new InvalidOperationException();
+   demoConnected=connected; demoLow=false;
+   if(connected) {
+    Text("AudioText","Ses çıkışı hazır"); Status("Kontrol bağlı",true);
+    Battery("Left",90); Battery("Right",85); Battery("Case",60);
+    Mode(1); Game(1);
+    Text("Detail","Son güncelleme  16:42"); Text("VersionText","v2.0.1   ·   S1_20250410_V2.2");
+    Message("Önizleme açık. Değişiklikler kulaklığa gönderilmez.");
+    Find<Button>("ConnectButton").Content="Bağlantıyı kes";
+   } else {
+    CheckAudio();
+    Find<Button>("ConnectButton").Content="Bağlan";
+    Message("Örnek bağlantı kesildi. Tekrar denemek için Bağlan'a bas.");
+   }
+   Enable();
+  }
+  public void TestTheme(bool expected) {
+   var mode=Find<TextBlock>("ModeText").Text;
+   var charge=Find<TextBlock>("LeftValue").Text;
+   var oldGame=game;
+   Find<Button>("ThemeButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   if(dark!=expected || mode!=Find<TextBlock>("ModeText").Text || charge!=Find<TextBlock>("LeftValue").Text || oldGame!=game)
+    throw new Exception("Theme state failed");
+   if(((SolidColorBrush)window.Background).Color!=Tone(dark?"101113":"FAF9F6")) throw new Exception("Theme background failed");
+  }
+  public void TestDesign() {
+   foreach(var id in new[]{"Normal","Transparency","Anc"}) {
+    Find<Button>(id+"Button").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    foreach(var key in new[]{"Normal","Transparency","Anc"}) if((Find<System.Windows.Shapes.Path>(key+"Tick").Visibility==Visibility.Visible)!=(key==id)) throw new Exception("Mode indicator mismatch");
+   }
+   Find<Button>("GameButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   if(game!=0 || Find<System.Windows.Shapes.Ellipse>("Thumb").HorizontalAlignment!=HorizontalAlignment.Left) throw new Exception("Game switch mismatch");
+   Find<Button>("RefreshButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   if(Find<ProgressBar>("LeftBar").Value!=15) throw new Exception("Low battery");
+   if(Find<TextBlock>("CaseValue").Text!="—" || Find<ProgressBar>("CaseBar").Value!=0) throw new Exception("Missing case");
+   Demo(false);
+   if(Find<Button>("AncButton").IsEnabled || Find<Button>("GameButton").IsEnabled || game!=null || Find<TextBlock>("LeftValue").Text!="—") throw new Exception("Disconnected state");
+   Demo(true);
+  }
+  public void FinishPreview() { Cleanup(); }
   public void TestTray() {
    if(window.IsVisible || window.ShowInTaskbar || trayStartup.Enabled) throw new Exception("Hidden startup failed");
    Battery("Left",90); Battery("Right",80); Battery("Case",70); Mode(1);
@@ -364,9 +547,9 @@ namespace Air5Control {
    window.Close(); if(window.IsVisible || closing) throw new Exception("Close did not hide to tray");
    ShowWindow(); Battery("Case",null); if(!trayCase.Text.Contains("—")) throw new Exception("Unavailable battery display failed");
    reconnect.Failed(DateTime.UtcNow); Maintain().GetAwaiter().GetResult();
-   if(Find<TextBlock>("ConnectionText").Text!="Ses bağlantısı bekleniyor" || !window.IsVisible || connectionAttempts!=0) throw new Exception("Audio-first maintenance failed");
+   if(Find<TextBlock>("ConnectionText").Text!="Kontrol çevrimdışı" || !window.IsVisible || connectionAttempts!=0) throw new Exception("Audio-first maintenance failed");
    Connect().GetAwaiter().GetResult(); if(connectionAttempts!=0) throw new Exception("Manual connect bypassed audio gate");
-   Game(1); if(!trayGame.Checked || !Find<Button>("GameButton").Content.ToString().Contains("kapat")) throw new Exception("Game UI failed");
+   Game(1); if(!trayGame.Checked || Find<System.Windows.Shapes.Ellipse>("Thumb").HorizontalAlignment!=HorizontalAlignment.Right || !Find<Button>("GameButton").ToolTip.ToString().Contains("kapat")) throw new Exception("Game UI failed");
    Game(null); if(trayGame.Enabled || Find<Button>("GameButton").IsEnabled) throw new Exception("Unknown game state enabled");
    audioGate.Observe(new AudioSnapshot(){Ready=true,EndpointId="test"},DateTime.UtcNow.AddSeconds(-10)); audioStable=true; connectionConfirmed=true;
    LostConnection("Simulated loss");
@@ -388,22 +571,52 @@ namespace Air5Control {
      var state=AudioOutput.Read(); File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"audio-test.txt"),"Ready="+state.Ready+Environment.NewLine+"Endpoint="+state.EndpointId+Environment.NewLine+state.Detail+Environment.NewLine+state.Error); return 0;
     }
     var app=new Application();
+    #if !AIR5_DEMO
     if(args.Length>0 && args[0]=="--connection-test") { ConnectionTest().GetAwaiter().GetResult(); return 0; }
+#endif
     var resource=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Air5UI");
     Window window; using(var stream=resource) window=(Window)XamlReader.Load(stream);
-    if(args.Length>0 && args[0]=="--preview") {
-     var root=(FrameworkElement)window.Content; ((Border)root).Background=window.Background; root.Measure(new System.Windows.Size(960,730)); root.Arrange(new System.Windows.Rect(0,0,960,730)); root.UpdateLayout();
-     var image=new RenderTargetBitmap(960,730,96,96,PixelFormats.Pbgra32); image.Render(root);
-     var encoder=new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image));
-     using(var output=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Onizleme.png"))) encoder.Save(output);
+    var area=SystemParameters.WorkArea;
+    window.Width=Math.Max(window.MinWidth,Math.Min(window.Width,area.Width-12));
+    window.Height=Math.Max(window.MinHeight,Math.Min(window.Height,area.Height-12));
+    bool preview=args.Length>0 && args[0]=="--preview";
+#if AIR5_DEMO
+    bool demo=true;
+#else
+    bool demo=args.Length>0 && args[0]=="--demo";
+#endif
+    if(preview) {
+     var view=new Controller(window,false,false,true);
+     view.TestDesign();
+     SaveView(window,948,644,"Onizleme.png");
+     view.TestTheme(false);
+     SaveView(window,948,644,"Acik.png");
+     view.TestTheme(true);
+     SaveView(window,948,644,"Koyu.png");
+     ((Button)window.FindName("TransparencyButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+     ((Button)window.FindName("GameButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+     ((Button)window.FindName("RefreshButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+     view.TestTheme(false); view.TestTheme(true);
+     SaveView(window,948,644,"Seffaflik.png");
+     view.Demo(false);
+     view.TestTheme(false); view.TestTheme(true);
+     SaveView(window,800,556,"Bekleme.png");
+     view.FinishPreview();
      return 0;
     }
     bool trayTest=args.Length>0 && args[0]=="--tray-test";
     bool startHidden=!(args.Length>0 && args[0]=="--show");
-    var controller=new Controller(window,!trayTest,startHidden);
+    var controller=new Controller(window,!trayTest && !demo,startHidden && !demo,demo);
     if(trayTest) window.Loaded+=delegate { window.Dispatcher.BeginInvoke(new Action(delegate { try { controller.TestTray(); } catch(Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tray-test-error.txt"),ex.ToString()); app.Shutdown(1); } })); };
     app.Run(window); return 0;
    } catch(Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"startup-error.txt"),ex.ToString()); if(args.Length==0) MessageBox.Show(ex.Message,"Air5 Control",MessageBoxButton.OK,MessageBoxImage.Error); return 1; }
+  }
+  static void SaveView(Window window,int width,int height,string name) {
+   var root=(FrameworkElement)window.Content;
+   root.Measure(new System.Windows.Size(width,height)); root.Arrange(new System.Windows.Rect(0,0,width,height)); root.UpdateLayout();
+   var image=new RenderTargetBitmap(width,height,96,96,PixelFormats.Pbgra32); image.Render(root);
+   var encoder=new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image));
+   using(var output=File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name))) encoder.Save(output);
   }
   static async Task ConnectionTest() {
    var path=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"connection-test.txt");
@@ -414,7 +627,18 @@ namespace Air5Control {
     } catch(Exception ex) { File.WriteAllText(path,ex.ToString()); }
    }
   }
+  static void CheckReads(int?[] values,int count,int? expected) {
+   int i=0,observed=0;
+   var result=Earbuds.VerifySetting(1,delegate { return Task.FromResult(values[i++]); },
+    delegate(int ms) { return Task.FromResult(0); },
+    delegate(int n,int? value) { observed=n; }).GetAwaiter().GetResult();
+   if(i!=count || observed!=count || result!=expected) throw new Exception("Verification sequence failed");
+  }
   static void Test() {
+   CheckReads(new int?[]{1},1,1);
+   CheckReads(new int?[]{2,2,1},3,1);
+   CheckReads(new int?[]{0,0,0,0},4,0);
+   CheckReads(new int?[]{null},1,null);
    var gate=new AudioGate(); var time=new DateTime(2026,10,17,0,0,0,DateTimeKind.Utc);
    var absent=new AudioSnapshot(); var active=new AudioSnapshot(){Ready=true,EndpointId="Air5-output"};
    if(gate.Observe(absent,time) || gate.Observe(active,time) || gate.Observe(active,time.AddSeconds(7))) throw new Exception("Audio gate opened before stable");
@@ -453,7 +677,7 @@ namespace Air5Control {
    if(Earbuds.Scalar(new byte[]{0,10,131,6,0,90},6,100)!=90) throw new Exception("Battery decode failed");
    if(Earbuds.Scalar(new byte[]{0,10,131,16,0,2},16,2)!=2) throw new Exception("Mode decode failed");
    if(Earbuds.Scalar(new byte[]{0,10,131,16,1,2},16,2)!=null) throw new Exception("Error accepted");
-   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test.txt"),"PASS: audio-first gate, eight-second stability, loss/reset/recovery, endpoint replacement, inactive/wrong endpoint rejection; exact game packets and replies; invalid game state/error rejection; retry schedule; startup command; ANC packets/replies; EQ/reset blocked; battery validation.");
+   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test.txt"),"PASS: bounded delayed status verification, audio-first gate, eight-second stability, loss/reset/recovery, endpoint replacement, inactive/wrong endpoint rejection; exact game packets and replies; invalid game state/error rejection; retry schedule; startup command; ANC packets/replies; EQ/reset blocked; battery validation.");
   }
  }
 }

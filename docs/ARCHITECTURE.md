@@ -32,7 +32,7 @@ Pencereyi gizlemek bağlantıyı kapatmaz. İlk görünür yüklemeden sonraki p
 
 ## Loglar
 
-connection.log, yalnızca anlamlı geçişleri ve bağlantı/oyun işlemlerini kaydeder. Aynı ses durumunun her poll'da yazılması önlenir. Dosya 256 KiB'yi aşarsa tek .previous yedeği tutulur. air5.log ayrıntılı hataları içerir; aynı tekrarlayan hata her yeniden bağlantıda tekrar yazılmaz.
+connection.log, bağlantı durumunu, MODE_READ ve GAME_READ okumalarını, MODE_SET ve GAME_SET sonuçlarını kaydeder. Aynı ses durumunun her poll'da yazılması önlenir. Dosya 256 KiB'yi aşarsa tek .previous yedeği tutulur. air5.log ayrıntılı hataları içerir; aynı tekrarlayan hata her yeniden bağlantıda tekrar yazılmaz.
 
 ## Testler
 
@@ -42,6 +42,12 @@ connection.log, yalnızca anlamlı geçişleri ve bağlantı/oyun işlemlerini k
 --audio-test: salt okunur gerçek ses endpoint sorgusu; sonucu audio-test.txt'ye yazar.
 
 17 Ekim 2026'da kullanıcı v1.6 üzerinde kulaklığı kutuya koyup çıkararak otomatik ses/kontrol bağlantısını, video sesini ve oyun modunu doğruladı. Donanım sonucu tek cihaz/firmware kapsamındadır.
+
+## Sürüm 2.0.1
+
+Air5-Control.exe normal kullanımda sistem tepsisinde açılır. `--show` pencereyi açar. `Air5-Demo.exe` ve `--demo` örnek veriler kullanır. Demo kulaklığa bağlanmaz ve başlangıç veya tema tercihini değiştirmez. Ana uygulama tema seçimini HKCU altında Software\\Air5Control anahtarında Theme değeri olarak saklar.
+
+Dinleme ve oyun modu yazmaları ortak VerifySetting yordamından geçer. Gecikmeli cevabı beklerken yalnızca GET sorguları tekrarlanır. [Cihaz testi](RELEASE-HISTORY.md) ve [zamanlama](PROTOCOL.md) ayrı belgelenmiştir.
 
 ## Windows kaynakları
 

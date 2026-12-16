@@ -2,23 +2,29 @@
 
 **A Windows tray companion for SOUNDPEATS Air5 Pro.**
 
-[Türkçe](README.md) · [Download](https://github.com/ardacob/air5-control/releases/latest) · [Protocol](docs/PROTOCOL.md)
+[Türkçe](README.md) · [Download v2.0.1 for Windows](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [History](docs/RELEASE-HISTORY.md) · [Protocol](docs/PROTOCOL.md)
 
 Control ANC, transparency, normal listening and game mode; view left/right/case battery levels; start with Windows and reconnect automatically. The application sends no EQ or gain commands. This is an independent project, not affiliated with SOUNDPEATS.
 
-![Main window, waiting for a connection](docs/images/main-window.png)
+![Air5 Control dark theme with sample data](docs/images/main-window.png)
+
+**v2.0.1** checks the reported mode again if the earbuds still return their previous state. It sends the change command only once.
+
+[Light theme](docs/images/light.png) · [Low battery](docs/images/transparency.png) · [Disconnected](docs/images/waiting.png)
 
 ## Get started
 
-Download the portable ZIP from [Releases](https://github.com/ardacob/air5-control/releases/latest), extract it to a permanent folder, pair your earbuds in Windows Bluetooth settings, and run **Air5-Control.exe**. No administrator rights are required. The executable is unsigned.
+Exit any older copy from its tray menu. Download the portable ZIP from [Releases](https://github.com/ardacob/air5-control/releases/latest), extract it to a permanent folder, pair your earbuds in Windows Bluetooth settings, and run **Air5-Control.exe**. No administrator rights are required. The executable is unsigned.
 
 The application starts in the notification area. Double-click its icon to open the window; right-click for modes, game mode, battery, refresh, reconnect, startup and Exit. Closing or minimizing the window hides it to the tray.
 
 On its first normal run, Windows startup is enabled by default for the current user. Disable it through **Windows ile başlat**. Your preference is retained. After moving the executable, run it once from its new location to refresh an enabled startup entry.
 
+The sun and moon button switches themes. The main app remembers your choice. **Air5-Demo.exe** in the same ZIP uses sample data without opening Bluetooth or changing your startup preference.
+
 ## Audio-first reconnection
 
-The BLE control channel and the Windows audio connection are separate. Version 1.6 waits for a matching active Windows render endpoint, observes the same endpoint for at least eight seconds, then opens BLE. If the audio endpoint disappears, BLE resources are released. Manual reconnect follows the same gate.
+The BLE control channel and the Windows audio connection are separate. Since version 1.6, the application waits for a matching active Windows render endpoint, observes the same endpoint for at least eight seconds, then opens BLE. If the audio endpoint disappears, BLE resources are released. Manual reconnect follows the same gate.
 
 The application checks every three seconds, waits at least fifteen seconds after failed operations, and refreshes connected battery/mode information about every thirty seconds. It does not change pairing, the Bluetooth radio, the Windows default audio device or EQ. It does not reapply ANC or game mode on reconnect.
 
@@ -40,9 +46,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Derle.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Test.ps1
 ~~~
 
-The build uses .NET Framework CodeDOM, WPF/Windows Forms and Windows WinMetadata. It requires no NuGet packages. It creates Air5-Control.exe in the repository root with the UI, icon and manifest embedded.
+The build uses .NET Framework CodeDOM, WPF/Windows Forms and Windows WinMetadata. It requires no NuGet packages. It creates Air5-Control.exe and Air5-Demo.exe in the repository root with the UI, product image, icon and manifest embedded.
 
-The automated checks exercise the audio gate, endpoint filtering, retry timing, command allowlist and response decoding. Hardware validation is separate. Version 1.6 was user-tested on Air5 Pro firmware S1_20250410_V2.2, including power-cycle reconnection, audible video playback and game mode.
+The automated checks exercise the audio gate, endpoint filtering, retry timing, command allowlist and response decoding. On Air5 Pro firmware S1_20250410_V2.2, version 2.0.1 verified all three listening modes, game mode in both directions and all three battery readings. The owner confirmed audible playback. Version 1.6 was user-tested on Air5 Pro firmware S1_20250410_V2.2, including power-cycle reconnection, audible video playback and game mode.
 
 ## Data and removal
 
@@ -58,8 +64,8 @@ Startup uses HKCU\Software\Microsoft\Windows\CurrentVersion\Run (Air5Control), w
 - docs/ — protocol, architecture and troubleshooting.
 - .github/workflows/build.yml — Windows build/test workflow.
 
-[MIT License](LICENSE). SOUNDPEATS and product names belong to their respective owners.
+[MIT license for code](LICENSE) · [Image credit](docs/DESIGN.md). SOUNDPEATS and product names belong to their respective owners.
 
 ## Version history
 
-[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 1.6. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.
+[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 2.0.1. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.

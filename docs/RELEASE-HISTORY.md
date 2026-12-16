@@ -1,6 +1,6 @@
 # Ayrıntılı sürüm geçmişi
 
-Bu sayfa uygulamanın bütün yayıma hazırlanan 1.x sürümlerinin içeriğini, değişiklik nedenlerini ve doğrulama sınırlarını kaydeder. Sürümler aynı geliştirme çalışması içinde ilerledi; her biri ayrı bir eski indirme olarak sunulmuyor.
+Bu sayfada 1.0’dan 2.0.1’e kadar her sürümün içeriği, değişiklik gerekçeleri ve cihaz testleri yer alır.
 
 **Çalıştırılabilir indirme yalnızca [son sürüm](https://github.com/ardacob/air5-control/releases/latest) içindir.** Eski kaynaklar history/ altında okunabilir. Güncel sürümün kaynakları src/ altındadır.
 
@@ -102,7 +102,7 @@ CONNECTED kaydı bu sürümde de sesin duyulduğunu kanıtlamaz; yalnızca BLE k
 
 ## 1.6 — Önce ses, ardından BLE; oyun modu
 
-[Güncel kaynak](../src)
+[1.6 kaynakları](../history/v1.6)
 
 - Windows MMDevice ile Air5 Pro'nun etkin render endpoint'ini salt okunur sorgulama.
 - Aynı endpoint en az sekiz saniye kararlı görünmeden BLE açmama.
@@ -120,9 +120,32 @@ CONNECTED kaydı bu sürümde de sesin duyulduğunu kanıtlamaz; yalnızca BLE k
 
 Bu, tek cihaz/firmware üzerinde doğrulamadır. Varsayılan ses seçimi, duyulan ses ve gerçek gecikme ayrı konulardır; uygulama ses akışı veya gecikme ölçmez.
 
+## 2.0 — Yeni arayüz ve çevrimdışı demo
+
+[Kaynak](../history/v2.0) · [Tasarım ve örnek ekranlar](DESIGN.md)
+
+- İki sütunlu ana pencere, solda ürün ve üç pil göstergesini, sağda dinleme modlarını ve oyun anahtarını bir araya getirdi.
+- Güneş ve ay düğmesiyle açık ve koyu tema arasında geçiş eklendi. Ana uygulama seçimi kullanıcı hesabında saklar.
+- Beyaz Air5 Pro görseli uygulamaya gömüldü. Pil %20 veya altına indiğinde renk değişir. Veri yoksa çizgi gösterilir.
+- **Air5-Demo.exe** ile Bluetooth kullanmadan modlar, bağlantı kesintisi ve düşük pil örneği denenebilir.
+- v1.6'nın ses çıkışını bekleyen bağlantı sırası ve EQ sınırları korundu.
+
+**Cihaz denemesi.** Bazı mod geçişlerinde ilk sorgu eski değeri döndürdü. Yenile düğmesine basıldığında hedef mod göründü. Bu önizleme ayrı bir Windows paketi olarak yayımlanmadı.
+
+## 2.0.1 — Gecikmeli mod yanıtlarının doğrulanması
+
+[Güncel kaynak](../src) · [Protokol](PROTOCOL.md) · [Kullanım](KULLANIM.txt)
+
+Dinleme modu veya oyun modu bir kez yazılır. Uygulama ilk okumada eski bir değer alırsa yalnızca durum sorgusunu tekrarlar. En fazla dört doğrulama turu yapılır. Her turdan önce sırasıyla 450, 650, 900 ve 1400 ms beklenir. İstenen değer döndüğünde işlem hemen biter. Geçersiz veya eksik yanıtta başarı gösterilmez.
+
+- Menü ve pencere son okunan durumu gösterir. Mod ve oyun okumaları yerel tanılama günlüğüne yazılır.
+- Otomatik testler anında eşleşme, gecikmeli eşleşme, sürekli eski değer ve yanıt yokluğu durumlarını kapsar.
+- **16 Aralık 2026 cihaz testi.** SOUNDPEATS Air5 Pro, `S1_20250410_V2.2` üzerinde Windows ses çıkışı ve kontrol bağlantısı kuruldu. Sol, sağ ve kutu pili okundu. ANC ikinci, Şeffaflık ve Normal üçüncü okumada doğrulandı. Oyun modunu kapatma ve açma ilk okumada doğrulandı. Kullanıcı sesin geldiğini doğruladı.
+- Bu sonuçlar tek cihaz ve firmware için geçerlidir. Kutuya koyup çıkarma testi v1.6 bölümünde belgelenmiştir. Oyun modu gecikmesi ölçülmedi.
+
 ## İndirme politikası
 
-- Tek etkin çalıştırılabilir sürüm: v1.6 / Releases latest.
+- Windows paketi yalnızca [güncel sürümde](https://github.com/ardacob/air5-control/releases/latest) sunulur.
 - Eski EXE, ZIP veya eski sürümlere indirme bağlantıları eklenmez.
 - Eski sürümlerin kaynakları ve açıklamaları yalnızca tarihçe olarak korunur.
 - Ara BLE/GAIA/EQ araştırma araçları, APK ve kişisel tanılama logları dağıtıma dahil değildir.
