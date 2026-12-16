@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1 — 2026-12-16
+
+- Show the time of the latest successful version check in the tray menu.
+- Distinguish manual and automatic checks in update.log.
+- Read the displayed version from the running assembly and test the tray status.
+
 ## 2.1.0 — 2026-12-16
 
 - Check GitHub Releases at startup and every six hours, with manual checks and opt-out in the tray menu.

@@ -1,4 +1,4 @@
-# Air5 Control 2.1.0 için tasarım şeması
+# Air5 Control 2.1.1 için tasarım şeması
 
 ![ANC ve oyun modu açıkken örnek görünüm](images/main-window.png)
 

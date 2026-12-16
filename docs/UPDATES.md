@@ -13,11 +13,11 @@ Kurulum aynı dizindeki Air5-Control.exe dosyasını değiştirir. Pencere açı
 - Sabit adres `https://api.github.com/repos/ardacob/air5-control/releases/latest` üzerinden HTTPS kullanılır. Taslaklar, ön sürümler ve mevcut sürümden daha eski veya eşit etiketler kurulmaz.
 - Etiket `vX.Y.Z` biçimindedir. ZIP ve ayrı imza için depo, URL, boyut ve GitHub SHA-256 değerleri denetlenir. ZIP en fazla 32 MiB olabilir. RSA-3072 PKCS#1 v1.5 ve SHA-256 doğrulaması uygulamaya gömülü açık anahtarla yapılır. EXE’lerde Authenticode imzası yoktur.
 - Yalnızca `Air5-Control/Air5-Control.exe` okunur. Derleme adı ve sürüm etiketi eşleşmelidir. Yardımcı süreç ana işlem kapandıktan sonra imzayı yeniden denetler, dosyayı atomik olarak değiştirir ve yeni uygulamanın hazır sinyalini bekler.
-- Günlükte CURRENT güncel sürümü, INSTALLED başarılı kurulumu, ROLLBACK geri yüklemeyi belirtir. Ağ hatası uygulamayı kapatmaz. Denetim GitHub’a sürüm bilgisini içeren bir User-Agent gönderir. Kimlik doğrulaması gerekmez.
+- v2.1.1 ile update.log içinde CHECK_AUTO otomatik, CHECK_MANUAL elle başlatılan denetimi belirtir. Günlükte CURRENT güncel sürümü, INSTALLED başarılı kurulumu, ROLLBACK geri yüklemeyi belirtir. Ağ hatası uygulamayı kapatmaz. Denetim GitHub’a sürüm bilgisini içeren bir User-Agent gönderir. Kimlik doğrulaması gerekmez.
 
 ## Yayıncı için
 
-1. Air5.cs içindeki AssemblyVersion değerini X.Y.Z.0 olarak ayarla. MainWindow.xaml, belgeler, sürüm geçmişi ve ekran görüntülerini güncelle.
+1. Air5.cs içindeki AssemblyVersion değerini X.Y.Z.0 olarak ayarla. Sürüm numarası bu değerden okunur. Belgeler, sürüm geçmişi ve ekran görüntülerini güncelle.
 2. Windows PowerShell 5.1 ile temiz bir çalışma kopyasında aşağıdaki komutları çalıştır. Test-Update.ps1 geçici anahtar ve ayrı test uygulamalarıyla başarılı kurulum, başlatma hatası ve dosya değişikliği senaryolarını dener.
 3. Package.ps1 mevcut Windows kullanıcısının CNG deposundaki Air5Control-Release-Signing-v1 anahtarını kullanır. Özel anahtar depoda veya ZIP’te bulunmaz. İmzalamadan önce derlemeyi ve kaynakları gözden geçir. Anahtar değişiminde önce eski anahtarla imzalanmış bir geçiş sürümü gerekir. Anahtar kaybedilirse kullanıcılar yeni güven anahtarını içeren sürüme elle geçmelidir.
 

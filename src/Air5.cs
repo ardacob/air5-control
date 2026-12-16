@@ -20,7 +20,7 @@ using Windows.Devices.Enumeration;
 using Windows.Foundation;
 using Windows.Storage.Streams;
 
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.1.1.0")]
 [assembly: System.Reflection.AssemblyProduct("Air5 Control")]
 namespace Air5Control {
  public static class Startup {
@@ -231,6 +231,9 @@ namespace Air5Control {
   readonly DispatcherTimer updateTimer=new DispatcherTimer();
   Forms.ToolStripMenuItem autoUpdate, checkUpdate, updateStatus;
   bool checking;
+  void ShowCurrentVersion(DateTime checkedAt) {
+   updateStatus.Text="v"+Updates.Display+" · Güncel · Son denetim "+checkedAt.ToString("HH:mm",System.Globalization.CultureInfo.InvariantCulture);
+  }
   void InitUpdates() {
    autoUpdate=new Forms.ToolStripMenuItem("Otomatik güncelleme"){Enabled=!testMode};
    checkUpdate=new Forms.ToolStripMenuItem("Güncellemeleri denetle"){Enabled=!testMode};
@@ -261,12 +264,13 @@ namespace Air5Control {
    if(testMode || checking || closing || exitRequested || (!manual && !autoUpdate.Checked)) return;
    checking=true; checkUpdate.Enabled=false; updateTimer.Stop();
    updateStatus.Text="GitHub denetleniyor…";
+   Updates.Log((manual?"CHECK_MANUAL v":"CHECK_AUTO v")+Updates.Display);
    Updates.Candidate pending=null;
    try {
     pending=await Task.Run(()=>Updates.Check());
     if(closing || exitRequested) return;
     if(pending==null) {
-     updateStatus.Text="v"+Updates.Display+" · Güncel";
+     ShowCurrentVersion(DateTime.Now);
      Updates.Log("CURRENT v"+Updates.Display);
      if(manual) tray.ShowBalloonTip(4000,"Air5 Control","Güncel sürümü kullanıyorsun. v"+Updates.Display,Forms.ToolTipIcon.Info);
      return;
@@ -446,7 +450,7 @@ namespace Air5Control {
    }
    UpdateTray();
   }
-  void ResetValues() { Battery("Left",null); Battery("Right",null); Battery("Case",null); Mode(null); Game(null); Text("Detail","Pil bilgisi bekleniyor"); Text("VersionText","Air5 Control 2.1.0"); }
+  void ResetValues() { Battery("Left",null); Battery("Right",null); Battery("Case",null); Mode(null); Game(null); Text("Detail","Pil bilgisi bekleniyor"); Text("VersionText","Air5 Control "+Updates.Display); }
   void Log(Exception ex) { if(testMode) return; try { File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"air5.log"),DateTime.Now.ToString("s")+" "+ex+Environment.NewLine); } catch {} }
   async Task Run(Func<Task> action) {
    if(busy || closing || exitRequested) return; busy=true; Enable();
@@ -495,7 +499,7 @@ namespace Air5Control {
    await buds.Connect();
    if(!CheckAudio()) return;
    var fw=await buds.Query(9);
-   if(Earbuds.Matches(fw,9) && fw[4]==0 && fw.Length>5) Text("VersionText","v2.1.0   ·   "+System.Text.Encoding.ASCII.GetString(fw,5,fw.Length-5).Trim('\0'));
+   if(Earbuds.Matches(fw,9) && fw[4]==0 && fw.Length>5) Text("VersionText","v"+Updates.Display+"   ·   "+System.Text.Encoding.ASCII.GetString(fw,5,fw.Length-5).Trim('\0'));
    await ReadAll(); if(buds.Ready) {
     connectionConfirmed=true;
     ConnectionLog("CONNECTED","Deneme "+connectionAttempts+"; Sol="+Find<TextBlock>("LeftValue").Text+"; Sağ="+Find<TextBlock>("RightValue").Text+"; Kutu="+Find<TextBlock>("CaseValue").Text+"; Mod="+Find<TextBlock>("ModeText").Text);
@@ -522,7 +526,7 @@ namespace Air5Control {
     photo.Freeze();
     Find<Image>("ProductPhoto").Source=photo;
    }
-   ConnectionLog("START","Air5 Control 2.1.0; önce ses çıkışı, 8 saniye kararlılık, ardından BLE; yeniden deneme 15 saniye");
+   ConnectionLog("START","Air5 Control "+Updates.Display+"; önce ses çıkışı, 8 saniye kararlılık, ardından BLE; yeniden deneme 15 saniye");
    if(startHidden) { window.Opacity=0; window.ShowInTaskbar=false; window.ShowActivated=false; }
    InitTheme(); InitTray(); ResetValues(); Enable();
    if(demo) {
@@ -569,7 +573,7 @@ namespace Air5Control {
     Text("AudioText","Ses çıkışı hazır"); Status("Kontrol bağlı",true);
     Battery("Left",90); Battery("Right",85); Battery("Case",60);
     Mode(1); Game(1);
-    Text("Detail","Son güncelleme  16:42"); Text("VersionText","v2.1.0   ·   S1_20250410_V2.2");
+    Text("Detail","Son güncelleme  16:42"); Text("VersionText","v"+Updates.Display+"   ·   S1_20250410_V2.2");
     Message("Önizleme açık. Değişiklikler kulaklığa gönderilmez.");
     Find<Button>("ConnectButton").Content="Bağlantıyı kes";
    } else {
@@ -604,6 +608,10 @@ namespace Air5Control {
   }
   public void FinishPreview() { Cleanup(); }
   public void TestTray() {
+   if(Find<TextBlock>("VersionText").Text!="Air5 Control "+Updates.Display || updateStatus.Text!="Air5 Control v"+Updates.Display)
+    throw new Exception("Version display mismatch");
+   ShowCurrentVersion(new DateTime(2026,12,16,8,5,0));
+   if(updateStatus.Text!="v"+Updates.Display+" · Güncel · Son denetim 08:05") throw new Exception("Update time missing");
    if(window.IsVisible || window.ShowInTaskbar || trayStartup.Enabled || autoUpdate.Enabled || checkUpdate.Enabled || updateTimer.IsEnabled) throw new Exception("Hidden startup failed");
    Battery("Left",90); Battery("Right",80); Battery("Case",70); Mode(1);
    if(trayLeft.Text!="Sol kulaklık: 90%" || !tray.Text.Contains("Kutu 70%")) throw new Exception("Tray battery display failed");
@@ -627,7 +635,7 @@ namespace Air5Control {
    Run(delegate { throw new InvalidOperationException("SIMULATED DISCONNECT TEST"); }).GetAwaiter().GetResult();
    if(closing || !window.IsVisible || reconnect.Due(DateTime.UtcNow) || trayModes[0].Enabled) throw new Exception("Failure recovery failed");
    RequestExit(); if(!closing || tray.Visible || timer.IsEnabled) throw new Exception("Exit cleanup failed");
-   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tray-test.txt"),"PASS: hidden startup; tray batteries/modes; audio absent blocks automatic and manual BLE connection; disconnect resets audio settling and cooldown; game labels and unknown-state disabling; concurrent operations blocked; failure retry; restore/close/exit. No Bluetooth operations or startup registry changes.");
+   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tray-test.txt"),"PASS: version and update time; hidden startup; tray batteries/modes; audio absent blocks automatic and manual BLE connection; disconnect resets audio settling and cooldown; game labels and unknown-state disabling; concurrent operations blocked; failure retry; restore/close/exit. No Bluetooth operations or startup registry changes.");
   }
  }
  public static class Program {

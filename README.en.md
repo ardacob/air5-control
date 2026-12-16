@@ -2,13 +2,13 @@
 
 **A Windows tray companion for SOUNDPEATS Air5 Pro.**
 
-[Türkçe](README.md) · [Download v2.1.0 for Windows](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [History](docs/RELEASE-HISTORY.md) · [Protocol](docs/PROTOCOL.md)
+[Türkçe](README.md) · [Download v2.1.1 for Windows](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [History](docs/RELEASE-HISTORY.md) · [Protocol](docs/PROTOCOL.md)
 
 Control ANC, transparency, normal listening and game mode; view left/right/case battery levels; start with Windows and reconnect automatically. The application sends no EQ or gain commands. This is an independent project, not affiliated with SOUNDPEATS.
 
 ![Air5 Control dark theme with sample data](docs/images/main-window.png)
 
-**v2.1.0** adds signed automatic updates from GitHub Releases.
+**v2.1.1** shows the running version and the time of the last successful check in the tray menu. With automatic updates enabled, v2.1.0 installs this release automatically.
 
 [Light theme](docs/images/light.png) · [Low battery](docs/images/transparency.png) · [Disconnected](docs/images/waiting.png)
 
@@ -24,7 +24,7 @@ The sun and moon button switches themes. The main app remembers your choice. **A
 
 ## Automatic updates
 
-Install v2.1.0 once to migrate from older versions. Keep **Air5-Control.exe** in a writable folder under its original name. It checks the latest stable release 20 seconds after launch and every six hours thereafter. When an update is available, it verifies GitHub SHA-256 digests, the RSA signature, and the embedded version before replacing the main executable and restarting. If startup fails, it attempts to restore the previous version. Settings and logs stay in place. The demo and source files ship separately inside the full ZIP.
+Users on v2.0.1 and earlier need to install the latest release once. Keep **Air5-Control.exe** in a writable folder under its original name. It checks the latest stable release 20 seconds after launch and every six hours thereafter. When an update is available, it verifies GitHub SHA-256 digests, the RSA signature, and the embedded version before replacing the main executable and restarting. If startup fails, it attempts to restore the previous version. Settings and logs stay in place. The demo and source files ship separately inside the full ZIP.
 
 Right-click the tray icon to toggle **Otomatik güncelleme** (enabled by default) or choose **Güncellemeleri denetle** to check and install now. See [release instructions](docs/UPDATES.md).
 
@@ -74,4 +74,4 @@ Startup uses HKCU\Software\Microsoft\Windows\CurrentVersion\Run (Air5Control), w
 
 ## Version history
 
-[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 2.1.0. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.
+[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 2.1.1. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.

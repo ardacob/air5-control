@@ -1,4 +1,4 @@
-Air5 Control 2.1.0  /  Windows taşınabilir sürüm
+Air5 Control 2.1.1  /  Windows taşınabilir sürüm
 
 Beyaz Air5 Pro her iki temada da görünür. Sağ üstteki güneş açık temaya,
 ay ise koyu temaya geçirir. Ana uygulama ilk çalıştırmada koyu tema ile
@@ -25,6 +25,7 @@ Gerçek kulaklıkla kullanmak için
 
 Güncellemeler
 Tepsi simgesine sağ tıkla. Otomatik güncelleme varsayılan olarak açıktır.
+Sürüm güncelse tepsi menüsünde son başarılı denetimin saati görünür.
 İlk denetim uygulama açıldıktan 20 saniye sonra, sonrakiler 6 saatte bir yapılır.
 Güncellemeleri denetle seçeneği yeni sürüm varsa kurulumu da başlatır.
 Uygulama GitHub üzerinden imzalı paketi alır ve otomatik yeniden başlar.
