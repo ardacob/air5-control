@@ -2,13 +2,13 @@
 
 **A Windows tray companion for SOUNDPEATS Air5 Pro.**
 
-[Türkçe](README.md) · [Download v2.1.1 for Windows](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [History](docs/RELEASE-HISTORY.md) · [Protocol](docs/PROTOCOL.md)
+[Türkçe](README.md) · [Download v2.2.0 for Windows](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [History](docs/RELEASE-HISTORY.md) · [Protocol](docs/PROTOCOL.md)
 
 Control ANC, transparency, normal listening and game mode; view left/right/case battery levels; start with Windows and reconnect automatically. The application sends no EQ or gain commands. This is an independent project, not affiliated with SOUNDPEATS.
 
 ![Air5 Control dark theme with sample data](docs/images/main-window.png)
 
-**v2.1.1** shows the running version and the time of the last successful check in the tray menu. With automatic updates enabled, v2.1.0 installs this release automatically.
+**v2.2.0** adds [Settings](docs/images/settings.png), release notes, notifications and manual installation.
 
 [Light theme](docs/images/light.png) · [Low battery](docs/images/transparency.png) · [Disconnected](docs/images/waiting.png)
 
@@ -22,11 +22,15 @@ On its first normal run, Windows startup is enabled by default for the current u
 
 The sun and moon button switches themes. The main app remembers your choice. **Air5-Demo.exe** in the same ZIP uses sample data without opening Bluetooth or changing your startup preference.
 
-## Automatic updates
+## Settings and updates
 
-Users on v2.0.1 and earlier need to install the latest release once. Keep **Air5-Control.exe** in a writable folder under its original name. It checks the latest stable release 20 seconds after launch and every six hours thereafter. When an update is available, it verifies GitHub SHA-256 digests, the RSA signature, and the embedded version before replacing the main executable and restarting. If startup fails, it attempts to restore the previous version. Settings and logs stay in place. The demo and source files ship separately inside the full ZIP.
+Open the gear icon or choose **Ayarlar ve sürüm notları** in the tray. Read the installed release notes offline. **Güncellemeleri denetle** checks for releases without downloading the ZIP.
 
-Right-click the tray icon to toggle **Otomatik güncelleme** (enabled by default) or choose **Güncellemeleri denetle** to check and install now. See [release instructions](docs/UPDATES.md).
+- **Bildir, ben kurayım** (default) shows a Windows notification and a dot on the gear. Read the new notes and click **Şimdi güncelle** when ready.
+- **Otomatik kur** installs updates discovered in the background.
+- **Yalnızca elle denetle** disables background checks. This preserves an existing opt-out.
+
+Background checks run 20 seconds after launch and every six hours. Keep Air5-Control.exe in a writable folder. The updater verifies the package signature, SHA-256 digests and version before restarting. Only the main EXE is replaced. Settings are kept. See [release instructions](docs/UPDATES.md).
 
 ## Audio-first reconnection
 
@@ -74,4 +78,4 @@ Startup uses HKCU\Software\Microsoft\Windows\CurrentVersion\Run (Air5Control), w
 
 ## Version history
 
-[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 2.1.1. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.
+[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 2.2.0. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.

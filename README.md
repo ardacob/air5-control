@@ -2,13 +2,13 @@
 
 **SOUNDPEATS Air5 Pro için Windows sistem tepsisi uygulaması.**
 
-[English](README.en.md) · [v2.1.1 Windows paketini indir](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [Sürüm geçmişi](docs/RELEASE-HISTORY.md) · [Sorun giderme](docs/TROUBLESHOOTING.md) · [Protokol](docs/PROTOCOL.md)
+[English](README.en.md) · [v2.2.0 Windows paketini indir](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [Sürüm geçmişi](docs/RELEASE-HISTORY.md) · [Sorun giderme](docs/TROUBLESHOOTING.md) · [Protokol](docs/PROTOCOL.md)
 
 Kulaklıkların ve şarj kutusunun pilini görüntüle. ANC, Şeffaflık, Normal ve oyun modunu pencereden veya tepsiden değiştir. Uygulama EQ ayarlarına dokunmaz. Bu bağımsız projenin SOUNDPEATS ile bağlantısı yoktur.
 
-![Air5 Control v2.1.1 koyu tema ve örnek pil değerleri](docs/images/main-window.png)
+![Air5 Control v2.2.0 koyu tema ve örnek pil değerleri](docs/images/main-window.png)
 
-**v2.1.1** tepsi menüsünde güncel sürümü ve son başarılı denetimin saatini gösterir. v2.1.0 kullanıyorsan otomatik güncelleme açıkken uygulama yeni sürümü kendisi kurar.
+**v2.2.0** ile [Ayarlar](docs/images/settings.png) ekranında sürüm notlarını okuyabilir ve güncellemenin ne zaman kurulacağını seçebilirsin.
 
 [Açık tema](docs/images/light.png) · [Düşük pil](docs/images/transparency.png) · [Bağlantı beklerken](docs/images/waiting.png) · [Tasarım](docs/DESIGN.md)
 
@@ -23,12 +23,20 @@ Uygulama doğrudan sistem tepsisinde açılır. Simge gizliyse saatin yanındaki
 
 **Demo** için aynı paketteki **Air5-Demo.exe** dosyasını aç. Örnek verilerle çalışır, Bluetooth bağlantısı kurmaz ve başlangıç ayarını değiştirmez. Ana uygulamada güneş veya ay düğmesiyle tema değiştirebilirsin. Seçimin bir sonraki açılış için saklanır.
 
-## Otomatik güncelleme
+## Ayarlar ve güncellemeler
 
 v2.0.1 ve önceki sürümlerden geçiş için yukarıdaki adımları bir kez uygula. **Air5-Control.exe** adını koru ve yazma iznin olan bir klasör kullan.
 
-- Uygulama açıldıktan 20 saniye sonra ve ardından altı saatte bir GitHub Releases’ı kontrol eder. Yeni sürüm doğrulanırsa etkin kulaklık işlemini bekler ve kendini yeniden başlatır.
-- Tepsi simgesine sağ tıkla. **Otomatik güncelleme** varsayılan olarak açıktır. **Güncellemeleri denetle** seçeneği elle kontrol ve kurulum başlatır.
+Sağ üstteki dişliye veya tepside **Ayarlar ve sürüm notları** seçeneğine tıkla. Yüklü sürümün notları çevrimdışı da okunabilir.
+
+| Tercih | Yeni sürüm çıktığında |
+| --- | --- |
+| **Bildir, ben kurayım** (varsayılan) | Windows bildirimi ve dişlide turuncu nokta görünür. Notları incele, istediğin zaman **Şimdi güncelle** düğmesine bas. |
+| Otomatik kur | Uygulama arka plan denetiminde bulduğu paketi doğrular ve kendini yeniden başlatır. |
+| Yalnızca elle denetle | Arka plan denetimi yapılmaz. |
+
+- **Güncellemeleri denetle** yalnızca sürüm bilgisini ve notları getirir. [Yeni sürüm ekranı örneği](docs/images/update-available.png)
+- Arka plan denetimleri açılıştan 20 saniye sonra ve altı saatte bir yapılır. Önceden otomatik denetimi kapatanlarda yalnızca elle denetim seçilir.
 - Güncellenen dosya yalnızca ana EXE’dir. Tema, başlangıç tercihi ve günlükler korunur. Demo ve kaynak dosyaları için tam paketi indir.
 - Yeni sürüm açılmazsa uygulama önceki EXE’yi geri yüklemeyi dener. [Doğrulama ve yayın süreci](docs/UPDATES.md)
 
@@ -104,13 +112,13 @@ Sürüm denetimi ve indirme için GitHub’a HTTPS isteği yapılır. Telemetri,
 Otomatik başlatma kayıtları yalnızca mevcut kullanıcıdadır:
 
 - HKCU\Software\Microsoft\Windows\CurrentVersion\Run → Air5Control
-- HKCU\Software\Air5Control → StartupEnabled, AutomaticUpdates ve Theme
+- HKCU\Software\Air5Control → StartupEnabled, UpdatePolicy ve Theme
 
 Otomatik başlatmayı menüden kapat, **Çıkış** yap ve uygulama klasörünü sil. Tercih kaydı küçük bir kullanıcı ayarı olarak kalabilir.
 
 ## Bütün sürümler
 
-[Ayrıntılı sürüm geçmişi](docs/RELEASE-HISTORY.md), 1.0–2.1.1 arasındaki her sürümün içeriğini, neden değiştiğini ve test sonuçlarını açıklar. [Eski kaynaklar](history/README.md) tarihçe olarak korunur. Çalıştırılabilir indirme bağlantısı yalnızca son sürüme aittir.
+[Ayrıntılı sürüm geçmişi](docs/RELEASE-HISTORY.md), 1.0–2.2.0 arasındaki her sürümün içeriğini, neden değiştiğini ve test sonuçlarını açıklar. [Eski kaynaklar](history/README.md) tarihçe olarak korunur. Çalıştırılabilir indirme bağlantısı yalnızca son sürüme aittir.
 
 ## Katkı ve lisans
 

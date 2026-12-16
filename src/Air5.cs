@@ -20,7 +20,7 @@ using Windows.Devices.Enumeration;
 using Windows.Foundation;
 using Windows.Storage.Streams;
 
-[assembly: System.Reflection.AssemblyVersion("2.1.1.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Air5 Control")]
 namespace Air5Control {
  public static class Startup {
@@ -229,55 +229,149 @@ namespace Air5Control {
   readonly Forms.ToolStripMenuItem[] trayModes=new Forms.ToolStripMenuItem[3];
   System.Drawing.Icon trayIcon;
   readonly DispatcherTimer updateTimer=new DispatcherTimer();
-  Forms.ToolStripMenuItem autoUpdate, checkUpdate, updateStatus;
-  bool checking;
+  Forms.ToolStripMenuItem checkUpdate, updateStatus, installUpdate;
+  readonly Forms.ToolStripMenuItem[] policies=new Forms.ToolStripMenuItem[3];
+  Updates.Policy policy=Updates.Policy.Notify;
+  bool checking, showInstalledNotes;
+  Version available, notified;
+  string newNotes;
+  const string InstalledNotes="• Ayarlar ekranından güncelleme tercihini değiştirebilir ve sürüm notlarını okuyabilirsin.\n\n• Yeni sürüm çıktığında bildirim alırsın. Şimdi güncelle düğmesine basınca paket indirilir.\n\n• İstersen otomatik kurulumu açabilir veya yalnızca elle denetleyebilirsin.";
+  void SettingsPage(bool visible) {
+   Find<Grid>("HomePanel").Visibility=Find<Grid>("HomeFooter").Visibility=visible?Visibility.Collapsed:Visibility.Visible;
+   Find<Grid>("SettingsPage").Visibility=visible?Visibility.Visible:Visibility.Collapsed;
+   if(visible) { showInstalledNotes=false; RenderNotes(); Find<Button>("BackButton").Focus(); }
+   else Find<Button>("SettingsButton").Focus();
+  }
+  void RenderNotes() {
+   bool has=available!=null, incoming=has && !showInstalledNotes;
+   Text("NotesTitle","Sürüm notları · v"+(incoming?available.ToString(3):Updates.Display));
+   Text("NotesContent",incoming?newNotes:InstalledNotes);
+   Find<ScrollViewer>("NotesScroll").ScrollToTop();
+   Find<Button>("SwitchNotes").Visibility=has?Visibility.Visible:Visibility.Collapsed;
+   Find<Button>("SwitchNotes").Content=incoming?"Yüklü sürüm":"Yeni sürüm";
+   Find<System.Windows.Shapes.Ellipse>("UpdateDot").Visibility=has?Visibility.Visible:Visibility.Collapsed;
+   Find<Button>("SettingsButton").ToolTip=has?"Yeni sürüm var · v"+available.ToString(3):"Ayarlar ve güncellemeler";
+   Find<Button>("InstallNow").Visibility=has?Visibility.Visible:Visibility.Collapsed;
+   Find<Button>("CheckNow").Content=has?"Denetle":"Güncellemeleri denetle";
+   installUpdate.Visible=has;
+   if(has) installUpdate.Text="Şimdi güncelle · v"+available.ToString(3);
+  }
+  void RenderPolicy() {
+   for(int i=0;i<3;i++) {
+    bool chosen=(int)policy==i;
+    policies[i].Checked=chosen;
+    policies[i].Enabled=!testMode && !checking;
+    var b=Find<Button>("Policy"+i);
+    b.IsEnabled=(!testMode || demo) && !checking;
+    b.SetResourceReference(Button.BackgroundProperty,chosen?"Selected":"Surface");
+    b.SetResourceReference(Button.ForegroundProperty,chosen?"SelectedInk":"Ink");
+    b.SetResourceReference(Button.BorderBrushProperty,chosen?"SelectedLine":"Outline");
+    Find<System.Windows.Shapes.Ellipse>("Selected"+i).Visibility=chosen?Visibility.Visible:Visibility.Collapsed;
+    System.Windows.Automation.AutomationProperties.SetItemStatus(b,chosen?"Seçili":"");
+   }
+   Text("PolicyHint",testMode?"Önizlemede tercihler kaydedilmez.":policy==Updates.Policy.Manual?"Denetlemek için sağdaki düğmeyi kullan.":"GitHub açılıştan 20 saniye sonra ve ardından 6 saatte bir denetlenir.");
+   Find<Button>("CheckNow").IsEnabled=Find<Button>("InstallNow").IsEnabled=checkUpdate.Enabled=installUpdate.Enabled=!testMode && !checking;
+  }
+  void ChoosePolicy(int i) {
+   if(checking || (testMode && !demo)) return;
+   var next=(Updates.Policy)i;
+   try {
+    if(!testMode) Updates.Preference=next;
+    policy=next; RenderPolicy(); ScheduleUpdate(TimeSpan.FromSeconds(3));
+   } catch(Exception ex) {
+    Updates.Log("PREFERENCE "+ex.Message);
+    Text("PolicyHint","Tercih kaydedilemedi. Yeniden dene.");
+    tray.ShowBalloonTip(5000,"Air5 Control","Güncelleme tercihi kaydedilemedi.",Forms.ToolTipIcon.Warning);
+   }
+  }
+  void UpdateState(string headline,string detail,string status) {
+   Text("UpdateHeadline",headline); Text("UpdateDetail",detail);
+   updateStatus.Text=status;
+  }
   void ShowCurrentVersion(DateTime checkedAt) {
-   updateStatus.Text="v"+Updates.Display+" · Güncel · Son denetim "+checkedAt.ToString("HH:mm",System.Globalization.CultureInfo.InvariantCulture);
+   available=null; newNotes=null; RenderNotes();
+   string time=checkedAt.ToString("HH:mm",System.Globalization.CultureInfo.InvariantCulture);
+   UpdateState("Uygulaman güncel","Son denetim  ·  "+time,"v"+Updates.Display+" · Güncel · Son denetim "+time);
+  }
+  void ShowAvailable(Version v,string body,bool installing,bool announce=false) {
+   bool changed=available!=v;
+   available=v; newNotes=Updates.Notes(body);
+   if(changed) showInstalledNotes=false;
+   RenderNotes();
+   string name="v"+v.ToString(3);
+   UpdateState(name+" hazır",installing?"Paket indiriliyor ve doğrulanıyor…":"Kurulumdan sonra Air5 Control yeniden açılacak.",name+" hazır");
+   if(announce && !testMode && notified!=v) {
+    notified=v;
+    try { tray.ShowBalloonTip(9000,"Air5 Control "+name+" hazır",installing?"Yeni sürüm otomatik kuruluyor.":"Sürüm notlarını görmek ve güncellemek için tıkla.",Forms.ToolTipIcon.Info); }
+    catch(Exception ex) { Updates.Log("NOTIFICATION "+ex.Message); }
+    Updates.Log("AVAILABLE "+name+" "+policy);
+   }
   }
   void InitUpdates() {
-   autoUpdate=new Forms.ToolStripMenuItem("Otomatik güncelleme"){Enabled=!testMode};
-   checkUpdate=new Forms.ToolStripMenuItem("Güncellemeleri denetle"){Enabled=!testMode};
+   Find<Button>("SettingsButton").Click+=delegate { SettingsPage(Find<Grid>("SettingsPage").Visibility!=Visibility.Visible); };
+   Find<Button>("BackButton").Click+=delegate { SettingsPage(false); };
+   window.PreviewKeyDown+=delegate(object sender,KeyEventArgs e) {
+    if(e.Key==Key.Escape && Find<Grid>("SettingsPage").Visibility==Visibility.Visible) { SettingsPage(false); e.Handled=true; }
+   };
+   Find<Button>("SwitchNotes").Click+=delegate { showInstalledNotes=!showInstalledNotes; RenderNotes(); };
+   Find<Button>("CheckNow").Click+=async delegate { await CheckUpdate(false,null); };
+   Find<Button>("InstallNow").Click+=async delegate { if(available!=null) await CheckUpdate(false,available); };
+   Text("InstalledVersion","Yüklü sürüm  ·  Air5 Control v"+Updates.Display);
+   checkUpdate=new Forms.ToolStripMenuItem("Güncellemeleri denetle");
+   installUpdate=new Forms.ToolStripMenuItem("Şimdi güncelle");
    updateStatus=new Forms.ToolStripMenuItem("Air5 Control v"+Updates.Display){Enabled=false};
    trayMenu.Items.Add(new Forms.ToolStripSeparator());
-   trayMenu.Items.AddRange(new Forms.ToolStripItem[]{updateStatus,checkUpdate,autoUpdate,new Forms.ToolStripSeparator()});
+   trayMenu.Items.Add("Ayarlar ve sürüm notları",null,delegate { ShowWindow(); SettingsPage(true); });
+   var options=new Forms.ToolStripMenuItem("Güncelleme tercihi");
+   string[] labels={"Bildir, ben kurayım","Otomatik kur","Yalnızca elle denetle"};
+   for(int i=0;i<3;i++) {
+    int n=i;
+    policies[i]=new Forms.ToolStripMenuItem(labels[i]);
+    policies[i].Click+=delegate { ChoosePolicy(n); };
+    Find<Button>("Policy"+i).Click+=delegate { ChoosePolicy(n); };
+    options.DropDownItems.Add(policies[i]);
+   }
+   trayMenu.Items.AddRange(new Forms.ToolStripItem[]{updateStatus,checkUpdate,installUpdate,options,new Forms.ToolStripSeparator()});
+   checkUpdate.Click+=async delegate { ShowWindow(); SettingsPage(true); await CheckUpdate(false,null); };
+   installUpdate.Click+=async delegate { if(available!=null) await CheckUpdate(false,available); };
+   if(!testMode) try { policy=Updates.Preference; } catch(Exception ex) { policy=Updates.Policy.Manual; Updates.Log("PREFERENCE "+ex.Message); }
+   RenderNotes(); RenderPolicy();
+   UpdateState(testMode?"Önizleme":"Sürüm bilgisi",testMode?"Demo internete bağlanmaz.":"Bu oturumda henüz denetlenmedi.",updateStatus.Text);
    if(testMode) return;
-   try { autoUpdate.Checked=Updates.Automatic; } catch(Exception ex) { Updates.Log("PREFERENCE "+ex.Message); }
-   autoUpdate.Click+=delegate {
-    try {
-     Updates.Automatic=!autoUpdate.Checked;
-     autoUpdate.Checked=!autoUpdate.Checked;
-     ScheduleUpdate(TimeSpan.FromSeconds(3));
-    } catch(Exception ex) { Updates.Log("PREFERENCE "+ex.Message); tray.ShowBalloonTip(5000,"Air5 Control","Güncelleme tercihi kaydedilemedi.",Forms.ToolTipIcon.Warning); }
-   };
-   checkUpdate.Click+=async delegate { await CheckUpdate(true); };
-   updateTimer.Tick+=async delegate { updateTimer.Stop(); await CheckUpdate(false); };
+   updateTimer.Tick+=async delegate { updateTimer.Stop(); await CheckUpdate(true,null); };
    bool restored=Updates.Restored(Environment.GetCommandLineArgs().Skip(1).ToArray());
-   if(restored) updateStatus.Text="Önceki sürüm geri yüklendi";
+   if(restored) UpdateState("Önceki sürüm geri yüklendi","Kurulum tamamlanamadı. Ayrıntılar update.log dosyasında.","Kurulum tamamlanamadı");
    ScheduleUpdate(restored?TimeSpan.FromHours(6):TimeSpan.FromSeconds(20));
   }
   void ScheduleUpdate(TimeSpan delay) {
    updateTimer.Stop();
-   if(!autoUpdate.Checked || closing || exitRequested || testMode) return;
+   if(policy==Updates.Policy.Manual || closing || exitRequested || testMode) return;
    updateTimer.Interval=delay; updateTimer.Start();
   }
-  async Task CheckUpdate(bool manual) {
-   if(testMode || checking || closing || exitRequested || (!manual && !autoUpdate.Checked)) return;
-   checking=true; checkUpdate.Enabled=false; updateTimer.Stop();
-   updateStatus.Text="GitHub denetleniyor…";
-   Updates.Log((manual?"CHECK_MANUAL v":"CHECK_AUTO v")+Updates.Display);
+  async Task CheckUpdate(bool scheduled,Version approved) {
+   if(testMode || checking || closing || exitRequested || (scheduled && policy==Updates.Policy.Manual)) return;
+   checking=true; updateTimer.Stop(); RenderPolicy();
+   UpdateState("GitHub denetleniyor…","Kararlı sürüm bilgisi alınıyor.","GitHub denetleniyor…");
+   Updates.Log((scheduled?"CHECK_AUTO v":approved!=null?"INSTALL_MANUAL v":"CHECK_MANUAL v")+Updates.Display+" "+policy);
    Updates.Candidate pending=null;
+   bool downloading=false;
    try {
-    pending=await Task.Run(()=>Updates.Check());
+    var release=await Task.Run(()=>Updates.Query());
     if(closing || exitRequested) return;
-    if(pending==null) {
-     ShowCurrentVersion(DateTime.Now);
-     Updates.Log("CURRENT v"+Updates.Display);
-     if(manual) tray.ShowBalloonTip(4000,"Air5 Control","Güncel sürümü kullanıyorsun. v"+Updates.Display,Forms.ToolTipIcon.Info);
+    var version=Updates.ParseTag(release.tag_name);
+    if(version<=Updates.Current) {
+     ShowCurrentVersion(DateTime.Now); Updates.Log("CURRENT v"+Updates.Display);
      return;
     }
-    updateStatus.Text="v"+pending.Version.ToString(3)+" hazır";
+    bool install=Updates.ShouldInstall(policy,scheduled,approved,version);
+    ShowAvailable(version,release.body,install,scheduled);
+    if(!install) return;
+    downloading=true;
+    pending=await Task.Run(()=>Updates.Prepare(release));
+    if(closing || exitRequested || pending==null) return;
+    UpdateState("Güncelleme doğrulandı","İşlem bittiğinde uygulama yeniden açılacak.","Kuruluyor…");
     while(busy && !closing && !exitRequested) await Task.Delay(200);
-    if(closing || exitRequested || (!manual && !autoUpdate.Checked)) return;
+    if(closing || exitRequested) return;
     Updates.Log("APPLY v"+pending.Version.ToString(3));
     Updates.Begin(pending,window.IsVisible);
     pending=null;
@@ -285,16 +379,14 @@ namespace Air5Control {
    } catch(Exception ex) {
     Updates.Log("CHECK_FAILED "+ex.GetType().Name+" "+ex.Message);
     if(!closing && !exitRequested) {
-     updateStatus.Text="Güncelleme denetlenemedi";
-     if(manual) tray.ShowBalloonTip(7000,"Güncelleme kurulamadı","Bağlantıyı ve klasör yazma iznini kontrol et. Ayrıntılar update.log dosyasında.",Forms.ToolTipIcon.Warning);
+     string message=downloading?"Güncelleme kurulamadı":"GitHub’a ulaşılamadı";
+     UpdateState(message,"Tekrar dene. Ayrıntılar update.log dosyasında.",message);
+     if(approved!=null || downloading) tray.ShowBalloonTip(7000,"Air5 Control",message,Forms.ToolTipIcon.Warning);
     }
    } finally {
     if(pending!=null) pending.Dispose();
     checking=false;
-    if(!closing && !exitRequested) {
-     checkUpdate.Enabled=true;
-     ScheduleUpdate(TimeSpan.FromHours(6));
-    }
+    if(!closing && !exitRequested) { RenderPolicy(); ScheduleUpdate(TimeSpan.FromHours(6)); }
    }
   }
   void InitTray() {
@@ -322,6 +414,7 @@ namespace Air5Control {
    trayMenu.Items.Add("Çıkış",null,delegate { RequestExit(); });
    trayIcon=System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location);
    tray=new Forms.NotifyIcon(){Icon=trayIcon,ContextMenuStrip=trayMenu,Text="Air5 Control",Visible=!demo};
+   tray.BalloonTipClicked+=delegate { if(!closing && available!=null) { ShowWindow(); SettingsPage(true); } };
    tray.DoubleClick+=delegate { ShowWindow(); };
    UpdateTray();
   }
@@ -606,13 +699,27 @@ namespace Air5Control {
    if(Find<Button>("AncButton").IsEnabled || Find<Button>("GameButton").IsEnabled || game!=null || Find<TextBlock>("LeftValue").Text!="—") throw new Exception("Disconnected state");
    Demo(true);
   }
+  public void PreviewSettings(bool incoming) {
+   SettingsPage(true);
+   if(incoming) ShowAvailable(new Version(2,2,1,0),"### Örnek sürüm notları\n\n- Bildirimden sürüm notlarına geçebilirsin.\n- Kurulumdan sonra uygulama yeniden açılır.\n- Bu örnekte güncelleme yapılmaz.",false);
+   else ShowCurrentVersion(new DateTime(2026,12,16,18,42,0));
+  }
   public void FinishPreview() { Cleanup(); }
   public void TestTray() {
    if(Find<TextBlock>("VersionText").Text!="Air5 Control "+Updates.Display || updateStatus.Text!="Air5 Control v"+Updates.Display)
     throw new Exception("Version display mismatch");
    ShowCurrentVersion(new DateTime(2026,12,16,8,5,0));
    if(updateStatus.Text!="v"+Updates.Display+" · Güncel · Son denetim 08:05") throw new Exception("Update time missing");
-   if(window.IsVisible || window.ShowInTaskbar || trayStartup.Enabled || autoUpdate.Enabled || checkUpdate.Enabled || updateTimer.IsEnabled) throw new Exception("Hidden startup failed");
+   if(window.IsVisible || window.ShowInTaskbar || trayStartup.Enabled || policies[0].Enabled || checkUpdate.Enabled || updateTimer.IsEnabled) throw new Exception("Hidden startup failed");
+   Find<Button>("SettingsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   if(Find<Grid>("SettingsPage").Visibility!=Visibility.Visible || !Find<TextBlock>("NotesContent").Text.Contains("Ayarlar") || Find<Button>("InstallNow").Visibility!=Visibility.Collapsed) throw new Exception("Settings page");
+   ShowAvailable(new Version(2,2,1,0),"**Yeni özellikler**",false);
+   if(Find<Button>("InstallNow").Visibility!=Visibility.Visible || Find<TextBlock>("NotesContent").Text!="Yeni özellikler" || Find<System.Windows.Shapes.Ellipse>("UpdateDot").Visibility!=Visibility.Visible) throw new Exception("Notification badge");
+   Find<Button>("SwitchNotes").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   if(Find<TextBlock>("NotesContent").Text!=InstalledNotes) throw new Exception("Installed release notes");
+   ShowCurrentVersion(DateTime.Now);
+   Find<Button>("BackButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   if(Find<Grid>("HomePanel").Visibility!=Visibility.Visible || Find<Button>("InstallNow").Visibility!=Visibility.Collapsed) throw new Exception("Back button");
    Battery("Left",90); Battery("Right",80); Battery("Case",70); Mode(1);
    if(trayLeft.Text!="Sol kulaklık: 90%" || !tray.Text.Contains("Kutu 70%")) throw new Exception("Tray battery display failed");
    foreach(int m in new[]{0,1,2}) { Mode(m); for(int i=0;i<3;i++) if(trayModes[i].Checked!=(i==m)) throw new Exception("Tray mode selection failed"); }
@@ -635,7 +742,7 @@ namespace Air5Control {
    Run(delegate { throw new InvalidOperationException("SIMULATED DISCONNECT TEST"); }).GetAwaiter().GetResult();
    if(closing || !window.IsVisible || reconnect.Due(DateTime.UtcNow) || trayModes[0].Enabled) throw new Exception("Failure recovery failed");
    RequestExit(); if(!closing || tray.Visible || timer.IsEnabled) throw new Exception("Exit cleanup failed");
-   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tray-test.txt"),"PASS: version and update time; hidden startup; tray batteries/modes; audio absent blocks automatic and manual BLE connection; disconnect resets audio settling and cooldown; game labels and unknown-state disabling; concurrent operations blocked; failure retry; restore/close/exit. No Bluetooth operations or startup registry changes.");
+   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tray-test.txt"),"PASS: settings, badge, notes, manual install visibility, version and update time; hidden startup; tray batteries/modes; audio absent blocks automatic and manual BLE connection; disconnect resets audio settling and cooldown; game labels and unknown-state disabling; concurrent operations blocked; failure retry; restore/close/exit. No Bluetooth operations or startup registry changes.");
   }
  }
  public static class Program {
@@ -685,6 +792,10 @@ namespace Air5Control {
      view.Demo(false);
      view.TestTheme(false); view.TestTheme(true);
      SaveView(window,800,556,"Bekleme.png");
+     view.PreviewSettings(false);
+     SaveView(window,948,644,"Ayarlar.png");
+     view.TestTheme(false); view.PreviewSettings(true);
+     SaveView(window,800,556,"Guncelleme.png");
      view.FinishPreview();
      return 0;
     }
@@ -763,7 +874,7 @@ namespace Air5Control {
    if(Earbuds.Scalar(new byte[]{0,10,131,6,0,90},6,100)!=90) throw new Exception("Battery decode failed");
    if(Earbuds.Scalar(new byte[]{0,10,131,16,0,2},16,2)!=2) throw new Exception("Mode decode failed");
    if(Earbuds.Scalar(new byte[]{0,10,131,16,1,2},16,2)!=null) throw new Exception("Error accepted");
-   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test.txt"),"PASS: update versions, asset URL, invalid signature, unsafe archive, bounded delayed status verification, audio-first gate, eight-second stability, loss/reset/recovery, endpoint replacement, inactive/wrong endpoint rejection; exact game packets and replies; invalid game state/error rejection; retry schedule; startup command; ANC packets/replies; EQ/reset blocked; battery validation.");
+   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test.txt"),"PASS: notification-only policy, version approval, notes, update versions, asset URL, invalid signature, unsafe archive, bounded delayed status verification, audio-first gate, eight-second stability, loss/reset/recovery, endpoint replacement, inactive/wrong endpoint rejection; exact game packets and replies; invalid game state/error rejection; retry schedule; startup command; ANC packets/replies; EQ/reset blocked; battery validation.");
   }
  }
 }

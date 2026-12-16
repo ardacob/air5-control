@@ -2,7 +2,11 @@
 
 ## Kullanıcı için
 
-v2.1.0’dan itibaren **Otomatik güncelleme** varsayılan olarak açıktır. Denetimler başlangıçtan 20 saniye sonra ve altı saatte bir yapılır. Tepsiden kapatılabilir. **Güncellemeleri denetle** seçeneği uygun bir sürüm varsa kurar. Demo ve önizleme ağ isteği yapmaz. Bu özellik yalnızca Air5 Control’ü günceller. Kulaklık firmware’ine veya EQ ayarlarına yazmaz.
+v2.2.0 ile **Bildir, ben kurayım** varsayılan tercihtir. Önceki sürümde otomatik denetim kapalıysa **Yalnızca elle denetle** seçilir. **Otomatik kur** seçeneğiyle arka planda kurulum açılabilir. Kullanıcı tercihi HKCU\\Software\\Air5Control altındaki UpdatePolicy değerinde saklanır.
+
+Açılıştan 20 saniye sonra ve her altı saatte bir denetim yapılır. Windows bildirimi oturumda aynı sürüm için bir kez istenir. Windows bildirimleri sessize alınmışsa dişli üzerindeki nokta ve tepsi menüsündeki sürüm görünür kalır. **Güncellemeleri denetle** yalnızca sürüm bilgisini ve notları alır. **Şimdi güncelle** GitHub’ı yeniden denetler. Sürüm değişmişse yeni notları gösterir ve yeniden onay bekler. Yüklü sürümün özeti EXE içinden, yeni sürümün notları GitHub’dan düz metin olarak gösterilir.
+
+Demo ve önizleme ağ isteği yapmaz. Bu özellik yalnızca Air5 Control’ü günceller. Kulaklık firmware’ine veya EQ ayarlarına yazmaz.
 
 Kurulum aynı dizindeki Air5-Control.exe dosyasını değiştirir. Pencere açıksa yeni uygulama görünür açılır. Tepsideyse gizli başlar. Ayarlar kullanıcı hesabında tutulur. Bu işlem demo, belgeler veya kaynakları güncellemez.
 
@@ -17,7 +21,7 @@ Kurulum aynı dizindeki Air5-Control.exe dosyasını değiştirir. Pencere açı
 
 ## Yayıncı için
 
-1. Air5.cs içindeki AssemblyVersion değerini X.Y.Z.0 olarak ayarla. Sürüm numarası bu değerden okunur. Belgeler, sürüm geçmişi ve ekran görüntülerini güncelle.
+1. Air5.cs içindeki AssemblyVersion değerini X.Y.Z.0 olarak ayarla. Sürüm numarası bu değerden okunur. InstalledNotes metnini yeni sürüme göre düzenle. Belgeler, sürüm geçmişi ve ekran görüntülerini güncelle.
 2. Windows PowerShell 5.1 ile temiz bir çalışma kopyasında aşağıdaki komutları çalıştır. Test-Update.ps1 geçici anahtar ve ayrı test uygulamalarıyla başarılı kurulum, başlatma hatası ve dosya değişikliği senaryolarını dener.
 3. Package.ps1 mevcut Windows kullanıcısının CNG deposundaki Air5Control-Release-Signing-v1 anahtarını kullanır. Özel anahtar depoda veya ZIP’te bulunmaz. İmzalamadan önce derlemeyi ve kaynakları gözden geçir. Anahtar değişiminde önce eski anahtarla imzalanmış bir geçiş sürümü gerekir. Anahtar kaybedilirse kullanıcılar yeni güven anahtarını içeren sürüme elle geçmelidir.
 

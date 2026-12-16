@@ -1,4 +1,4 @@
-Air5 Control 2.1.1  /  Windows taşınabilir sürüm
+Air5 Control 2.2.0  /  Windows taşınabilir sürüm
 
 Beyaz Air5 Pro her iki temada da görünür. Sağ üstteki güneş açık temaya,
 ay ise koyu temaya geçirir. Ana uygulama ilk çalıştırmada koyu tema ile
@@ -24,10 +24,13 @@ Gerçek kulaklıkla kullanmak için
    X ve küçültme ana uygulamayı tepsiye yollar. Kapatmak için menüden Çıkış'ı seç.
 
 Güncellemeler
-Tepsi simgesine sağ tıkla. Otomatik güncelleme varsayılan olarak açıktır.
-Sürüm güncelse tepsi menüsünde son başarılı denetimin saati görünür.
-İlk denetim uygulama açıldıktan 20 saniye sonra, sonrakiler 6 saatte bir yapılır.
-Güncellemeleri denetle seçeneği yeni sürüm varsa kurulumu da başlatır.
+Dişli simgesinden Ayarlar'ı aç. Sürüm notlarını burada okuyabilirsin.
+Bildir, ben kurayım seçiliyken yeni sürüm için bir bildirim ve turuncu nokta
+görünür. Güncellemeleri denetle yalnızca sürümü ve notları kontrol eder.
+Paketi indirip kurmak için Şimdi güncelle'ye bas.
+Otomatik kur seçeneği onay beklemeden kurar. Yalnızca elle denetle seçeneği
+arka plan denetimlerini durdurur. Normalde ilk denetim açılıştan 20 saniye
+sonra, sonrakiler 6 saatte bir yapılır.
 Uygulama GitHub üzerinden imzalı paketi alır ve otomatik yeniden başlar.
 Yazma iznin olan bir klasör kullan ve Air5-Control.exe adını değiştirme.
 Yalnızca ana EXE güncellenir. Önceki sürüm Air5-Control.exe.previous olarak

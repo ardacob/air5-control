@@ -1,4 +1,4 @@
-# Air5 Control 2.1.1 için tasarım şeması
+# Air5 Control 2.2.0 için tasarım şeması
 
 ![ANC ve oyun modu açıkken örnek görünüm](images/main-window.png)
 
@@ -49,3 +49,11 @@ Kutu verisi alınmadığında çizgi görünür. Gerçek sıfır değeri yüzdey
 - [Pinterest · Earbuds Controller 4](https://tr.pinterest.com/pin/570901690277435136/) açık yüzeyde üç dinleme modunun bir arada sunumuna örnek oldu.
 - [Pinterest · Lenyes Smart](https://tr.pinterest.com/pin/695172892528931366/) sol, sağ ve kutu pilinin aynı anda okunmasını örnekliyor.
 - [SOUNDPEATS Air5 Pro](https://soundpeats.com/products/soundpeats-air5-pro) gövde ve metal yüzey için görsel referans oldu. Simgeler vektörel olarak çizildi.
+
+## Ayarlar
+
+![Koyu temada Ayarlar](images/settings.png)
+
+![Yeni sürüm bildirimi örneği](images/update-available.png)
+
+Dişli ve tepsi menüsü aynı ekranı açar. Ok düğmesi veya Esc ile kulaklık ekranına dönülür. Görseller örnek verilerle üretildi.

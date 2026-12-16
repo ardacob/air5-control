@@ -1,6 +1,6 @@
 # Ayrıntılı sürüm geçmişi
 
-Bu sayfada 1.0’dan 2.1.1’e kadar her sürümün içeriği, değişiklik gerekçeleri ve cihaz testleri yer alır.
+Bu sayfada 1.0’dan 2.2.0’a kadar her sürümün içeriği, değişiklik gerekçeleri ve cihaz testleri yer alır.
 
 **Çalıştırılabilir indirme yalnızca [son sürüm](https://github.com/ardacob/air5-control/releases/latest) içindir.** Eski kaynaklar history/ altında okunabilir. Güncel sürümün kaynakları src/ altındadır.
 
@@ -154,12 +154,21 @@ Dinleme modu veya oyun modu bir kez yazılır. Uygulama ilk okumada eski bir de�
 
 ## 2.1.1 — Güncelleme durumunu izleme
 
-[Güncel kaynak](../src) · [Güncelleyici ve imzalama](UPDATES.md)
+[2.1.1 kaynakları](../history/v2.1.1) · [Güncelleyici ve imzalama](UPDATES.md)
 
 - Sürüm güncelse tepsi menüsünde son başarılı denetimin saati görünür.
 - Güncelleme günlüğü otomatik ve elle başlatılan denetimleri ayırır.
 - Pencere, tepsi ve bağlantı günlüğündeki sürüm numarası çalışan EXE’den okunur. Tepsi testi sürümü ve saat gösterimini de denetler.
 - v2.1.0 bu sürümü otomatik kurabilir. Önceki sürümlerde bir kez elle kurulum gerekir.
+
+## 2.2.0 — Ayarlar, bildirimler ve elle kurulum
+
+[Güncel kaynak](../src) · [Güncelleme tercihleri](UPDATES.md)
+
+- Yüklü sürümün notları çevrimdışı okunabilir. Yeni sürümün notları denetim sırasında GitHub’dan alınır.
+- Varsayılan seçenek yeni sürümü bildirir. **Şimdi güncelle** seçilene kadar kurulum paketi indirilmez.
+- Otomatik kurulum ve yalnızca elle denetleme de seçilebilir. Önceki sürümdeki kapalı tercih korunur.
+- Dişli simgesinde turuncu nokta, tepsi menüsünde kurulum seçeneği ve Windows bildirimi bulunur.
 
 ## İndirme politikası
 

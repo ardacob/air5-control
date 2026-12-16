@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0 — 2026-12-16
+
+- Add a Settings screen with offline release notes and a preview of the latest GitHub release.
+- Default to notifications and manual installation. Preserve disabled background checks.
+- Allow automatic installation as an option. Verify the chosen version again before installing.
+
 ## 2.1.1 — 2026-12-16
 
 - Show the time of the latest successful version check in the tray menu.

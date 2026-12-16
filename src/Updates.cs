@@ -24,9 +24,32 @@ namespace Air5Control {
   static readonly string Folder = Path.GetDirectoryName(Self);
   public static readonly Version Current = Assembly.GetExecutingAssembly().GetName().Version;
   public static string Display { get { return Current.ToString(3); } }
-  public static bool Automatic {
-   get { using(var k=Registry.CurrentUser.OpenSubKey(Settings)) return k==null || Convert.ToInt32(k.GetValue("AutomaticUpdates",1))!=0; }
-   set { using(var k=Registry.CurrentUser.CreateSubKey(Settings)) k.SetValue("AutomaticUpdates",value?1:0,RegistryValueKind.DWord); }
+  public enum Policy { Notify, Install, Manual }
+  public static Policy Preference {
+   get {
+    using(var k=Registry.CurrentUser.OpenSubKey(Settings)) {
+     if(k==null) return Policy.Notify;
+     return ReadPolicy(k.GetValue("UpdatePolicy"),k.GetValue("AutomaticUpdates"));
+    }
+   }
+   set { using(var k=Registry.CurrentUser.CreateSubKey(Settings)) k.SetValue("UpdatePolicy",value.ToString(),RegistryValueKind.String); }
+  }
+  static Policy ReadPolicy(object choice,object legacy) {
+   if(choice==null && Object.Equals(legacy,0)) return Policy.Manual;
+   if(Object.Equals(choice,"Manual")) return Policy.Manual;
+   return Object.Equals(choice,"Install")?Policy.Install:Policy.Notify;
+  }
+  public static bool ShouldInstall(Policy mode,bool scheduled,Version approved,Version offered) {
+   return offered!=null && offered>Current && (scheduled ? mode==Policy.Install : approved==offered);
+  }
+  public static string Notes(string body) {
+   if(String.IsNullOrWhiteSpace(body)) return "Bu sürüm için not paylaşılmadı.";
+   // Only display bounded plain text, never markup, links or commands.
+   string clean=Regex.Replace(body.Substring(0,Math.Min(body.Length,12000)),@"[\p{Cf}\x00-\x09\x0B-\x1F]","");
+   clean=Regex.Replace(clean,@"!?\[([^\]\n]{1,240})\]\([^\n)]{1,1500}\)","$1");
+   clean=Regex.Replace(clean,@"(?m)^#{1,6} +","").Replace("**","").Replace("`","");
+   clean=Regex.Replace(clean,@"(?m)^[-*] ","• ").Trim();
+   return clean.Length==0?"Bu sürüm için not paylaşılmadı.":clean;
   }
   public static void Log(string message) {
    try {
@@ -38,6 +61,7 @@ namespace Air5Control {
   }
   public sealed class Release {
    public string tag_name {get;set;}
+   public string body {get;set;}
    public bool? draft {get;set;}
    public bool? prerelease {get;set;}
    public Asset[] assets {get;set;}
@@ -140,9 +164,15 @@ namespace Air5Control {
    public string FilePath(string suffix) { return Path.Combine(Folder,".air5-"+Token+suffix); }
    public void Dispose() { Remove(FilePath(".zip")); Remove(FilePath(".sig")); Remove(FilePath(".new")); Remove(FilePath(".exe")); }
   }
-  public static Candidate Check(bool audit=false) {
+  public static Release Query() {
    var json=Encoding.UTF8.GetString(Download(Latest,1024*1024));
    var release=new JavaScriptSerializer().Deserialize<Release>(json);
+   Require(release!=null && release.draft==false && release.prerelease==false,"Kararlı sürüm bulunamadı.");
+   ParseTag(release.tag_name);
+   return release;
+  }
+  public static Candidate Check(bool audit=false) { return Prepare(Query(),audit); }
+  public static Candidate Prepare(Release release,bool audit=false) {
    Require(release!=null && release.draft==false && release.prerelease==false,"Kararlı sürüm bulunamadı.");
    var version=ParseTag(release.tag_name);
    if(version<Current || (!audit && version==Current)) return null;
@@ -253,6 +283,13 @@ namespace Air5Control {
    CleanupWorker(args[2]); return true;
   }
   public static void Test() {
+   var next=new Version(Current.Major+1,0,0,0);
+   Require(ReadPolicy(null,null)==Policy.Notify && ReadPolicy(null,1)==Policy.Notify && ReadPolicy(null,0)==Policy.Manual,"Default policy");
+   Require(ReadPolicy("Install",0)==Policy.Install && ReadPolicy("Manual",1)==Policy.Manual,"Saved policy");
+   Require(!ShouldInstall(Policy.Notify,true,null,next) && !ShouldInstall(Policy.Manual,true,null,next),"Notify must not install");
+   Require(!ShouldInstall(Policy.Install,false,null,next) && ShouldInstall(Policy.Install,true,null,next),"Only scheduled automatic install");
+   Require(ShouldInstall(Policy.Notify,false,next,next) && !ShouldInstall(Policy.Notify,false,Current,next),"Approval pinned to displayed version");
+   Require(!ShouldInstall(Policy.Install,true,null,Current) && Notes("- **Test** [link](https://example.org)")=="• Test link","Release notes and version gate");
    Require(ParseTag("v2.10.0")>ParseTag("v2.9.9"),"Version order");
    foreach(var s in new[]{"v2.0","v2.1.0-rc.1","v02.1.0","2.1.0","v2.0.0/other","v65536.0.0"}) {
     try { ParseTag(s); throw new Exception("Invalid tag accepted"); } catch(InvalidDataException) {}
@@ -270,4 +307,3 @@ namespace Air5Control {
   }
  }
 }
-

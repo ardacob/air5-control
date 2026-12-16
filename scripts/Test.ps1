@@ -12,7 +12,7 @@ $report=Join-Path $root 'self-test.txt'
 if(!(Test-Path $report) -or !(Select-String -Path $report -Pattern '^PASS:' -Quiet)){throw 'Self-test PASS report missing.'}
 Get-Content $report
 if(!(Test-Path (Join-Path $root 'Onizleme.png'))){throw 'UI preview missing.'}
-foreach($view in @('Koyu.png','Acik.png','Seffaflik.png','Bekleme.png')){
+foreach($view in @('Koyu.png','Acik.png','Seffaflik.png','Bekleme.png','Ayarlar.png','Guncelleme.png')){
  if(!(Test-Path (Join-Path $root $view))){throw "Missing preview $view"}
 }
 if($IncludeTray){
