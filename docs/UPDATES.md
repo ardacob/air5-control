@@ -1,0 +1,32 @@
+# Güncelleme ve sürüm yayımlama
+
+## Kullanıcı için
+
+v2.1.0’dan itibaren **Otomatik güncelleme** varsayılan olarak açıktır. Denetimler başlangıçtan 20 saniye sonra ve altı saatte bir yapılır. Tepsiden kapatılabilir. **Güncellemeleri denetle** seçeneği uygun bir sürüm varsa kurar. Demo ve önizleme ağ isteği yapmaz. Bu özellik yalnızca Air5 Control’ü günceller. Kulaklık firmware’ine veya EQ ayarlarına yazmaz.
+
+Kurulum aynı dizindeki Air5-Control.exe dosyasını değiştirir. Pencere açıksa yeni uygulama görünür açılır. Tepsideyse gizli başlar. Ayarlar kullanıcı hesabında tutulur. Bu işlem demo, belgeler veya kaynakları güncellemez.
+
+**Kurtarma.** Yeni süreç 30 saniye içinde hazır sinyali vermezse veya başlangıçta kapanırsa yardımcı süreç Air5-Control.exe.previous dosyasını geri yüklemeyi dener. Geri yükleme sonrası ilk otomatik kontrol altı saat ertelenir. Uygulama açılmazsa update.log dosyasını incele. Uygulama ve yardımcı süreç kapalıyken bozuk EXE’yi ayrı bir yere taşı ve sağlam yedeğin adını Air5-Control.exe yap. Yedek yoksa [son paketi](https://github.com/ardacob/air5-control/releases/latest) temiz bir klasöre çıkar.
+
+## Doğrulama
+
+- Sabit adres `https://api.github.com/repos/ardacob/air5-control/releases/latest` üzerinden HTTPS kullanılır. Taslaklar, ön sürümler ve mevcut sürümden daha eski veya eşit etiketler kurulmaz.
+- Etiket `vX.Y.Z` biçimindedir. ZIP ve ayrı imza için depo, URL, boyut ve GitHub SHA-256 değerleri denetlenir. ZIP en fazla 32 MiB olabilir. RSA-3072 PKCS#1 v1.5 ve SHA-256 doğrulaması uygulamaya gömülü açık anahtarla yapılır. EXE’lerde Authenticode imzası yoktur.
+- Yalnızca `Air5-Control/Air5-Control.exe` okunur. Derleme adı ve sürüm etiketi eşleşmelidir. Yardımcı süreç ana işlem kapandıktan sonra imzayı yeniden denetler, dosyayı atomik olarak değiştirir ve yeni uygulamanın hazır sinyalini bekler.
+- Günlükte CURRENT güncel sürümü, INSTALLED başarılı kurulumu, ROLLBACK geri yüklemeyi belirtir. Ağ hatası uygulamayı kapatmaz. Denetim GitHub’a sürüm bilgisini içeren bir User-Agent gönderir. Kimlik doğrulaması gerekmez.
+
+## Yayıncı için
+
+1. Air5.cs içindeki AssemblyVersion değerini X.Y.Z.0 olarak ayarla. MainWindow.xaml, belgeler, sürüm geçmişi ve ekran görüntülerini güncelle.
+2. Windows PowerShell 5.1 ile temiz bir çalışma kopyasında aşağıdaki komutları çalıştır. Test-Update.ps1 geçici anahtar ve ayrı test uygulamalarıyla başarılı kurulum, başlatma hatası ve dosya değişikliği senaryolarını dener.
+3. Package.ps1 mevcut Windows kullanıcısının CNG deposundaki Air5Control-Release-Signing-v1 anahtarını kullanır. Özel anahtar depoda veya ZIP’te bulunmaz. İmzalamadan önce derlemeyi ve kaynakları gözden geçir. Anahtar değişiminde önce eski anahtarla imzalanmış bir geçiş sürümü gerekir. Anahtar kaybedilirse kullanıcılar yeni güven anahtarını içeren sürüme elle geçmelidir.
+
+~~~powershell
+.\Derle.ps1
+.\scripts\Test.ps1 -IncludeTray
+.\scripts\Test-Update.ps1
+.\scripts\Package.ps1 -Destination "$PWD\artifacts\release"
+~~~
+
+4. İlgili commit için GitHub Releases’ta vX.Y.Z etiketiyle kararlı bir sürüm oluştur. Air5-Control-win-portable.zip, Air5-Control-win-portable.zip.sig ve SHA256SUMS.txt dosyalarını birlikte yükle ve sürümü Latest olarak yayımla. GitHub Actions derleme çıktısı dağıtım paketi olarak kullanılmaz.
+5. Yayımlanan sürümün ana EXE’siyle `Air5-Control.exe --check-update` çalıştır. Bu denetim aynı sürümün paketini de doğrular ve kurulum yapmaz. update.log içinde beklenen VERIFIED satırını gör. Önceki sürümlerin etiketleri, notları ve kaynakları korunur. Yalnızca güncel Windows paketinin indirmesi sunulur.

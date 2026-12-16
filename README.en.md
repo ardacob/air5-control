@@ -2,13 +2,13 @@
 
 **A Windows tray companion for SOUNDPEATS Air5 Pro.**
 
-[Türkçe](README.md) · [Download v2.0.1 for Windows](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [History](docs/RELEASE-HISTORY.md) · [Protocol](docs/PROTOCOL.md)
+[Türkçe](README.md) · [Download v2.1.0 for Windows](https://github.com/ardacob/air5-control/releases/latest/download/Air5-Control-win-portable.zip) · [History](docs/RELEASE-HISTORY.md) · [Protocol](docs/PROTOCOL.md)
 
 Control ANC, transparency, normal listening and game mode; view left/right/case battery levels; start with Windows and reconnect automatically. The application sends no EQ or gain commands. This is an independent project, not affiliated with SOUNDPEATS.
 
 ![Air5 Control dark theme with sample data](docs/images/main-window.png)
 
-**v2.0.1** checks the reported mode again if the earbuds still return their previous state. It sends the change command only once.
+**v2.1.0** adds signed automatic updates from GitHub Releases.
 
 [Light theme](docs/images/light.png) · [Low battery](docs/images/transparency.png) · [Disconnected](docs/images/waiting.png)
 
@@ -21,6 +21,12 @@ The application starts in the notification area. Double-click its icon to open t
 On its first normal run, Windows startup is enabled by default for the current user. Disable it through **Windows ile başlat**. Your preference is retained. After moving the executable, run it once from its new location to refresh an enabled startup entry.
 
 The sun and moon button switches themes. The main app remembers your choice. **Air5-Demo.exe** in the same ZIP uses sample data without opening Bluetooth or changing your startup preference.
+
+## Automatic updates
+
+Install v2.1.0 once to migrate from older versions. Keep **Air5-Control.exe** in a writable folder under its original name. It checks the latest stable release 20 seconds after launch and every six hours thereafter. When an update is available, it verifies GitHub SHA-256 digests, the RSA signature, and the embedded version before replacing the main executable and restarting. If startup fails, it attempts to restore the previous version. Settings and logs stay in place. The demo and source files ship separately inside the full ZIP.
+
+Right-click the tray icon to toggle **Otomatik güncelleme** (enabled by default) or choose **Güncellemeleri denetle** to check and install now. See [release instructions](docs/UPDATES.md).
 
 ## Audio-first reconnection
 
@@ -52,7 +58,7 @@ The automated checks exercise the audio gate, endpoint filtering, retry timing, 
 
 ## Data and removal
 
-No application network requests or telemetry. Diagnostics are local: connection.log records audio/control transitions and game-mode results; air5.log contains exception details. Review logs before sharing them.
+Version checks and downloads contact GitHub over HTTPS. The app sends no telemetry, earbud information or logs. The local update.log records update results. Diagnostics are local: connection.log records audio/control transitions and game-mode results; air5.log contains exception details. Review logs before sharing them.
 
 Startup uses HKCU\Software\Microsoft\Windows\CurrentVersion\Run (Air5Control), with a preference under HKCU\Software\Air5Control. Turn startup off, choose Exit and delete the folder to remove the application. The small preference key can remain.
 
@@ -68,4 +74,4 @@ Startup uses HKCU\Software\Microsoft\Windows\CurrentVersion\Run (Air5Control), w
 
 ## Version history
 
-[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 2.0.1. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.
+[Detailed history](docs/RELEASE-HISTORY.md) describes every application version from 1.0 through 2.1.0. [Historical source snapshots](history/README.md) retain their contents. Only the latest release has an executable download; older binaries are not distributed.

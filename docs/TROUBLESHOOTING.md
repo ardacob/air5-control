@@ -49,3 +49,7 @@ Windows PowerShell 5.1 kullan; pwsh yerine powershell.exe. .NET Framework 4.8/WP
 ## Log paylaşımı
 
 EXE'nin yanındaki connection.log ve gerekirse air5.log kullanılır. Paylaşmadan önce dosya yolları ve kişisel bilgileri incele. Tam sistem dökümü, hesap bilgileri veya APK ekleme.
+
+## Güncelleme kurulmadı
+
+v2.0.1 ve öncesi için [son sürümü](https://github.com/ardacob/air5-control/releases/latest) bir kez elle kur. Ana uygulamanın adı Air5-Control.exe olmalı. Klasörün yazılabilir olduğunu ve aynı klasörden çalışan başka bir kopya olmadığını kontrol et. Tepsiden **Güncellemeleri denetle** seçeneğini kullan ve update.log dosyasına bak. Ağ kesintisi veya GitHub istek sınırında daha sonra tekrar dene. İmza hatasında paketi çalıştırma. Başlangıç hatası oluşursa [geri yükleme adımlarını](UPDATES.md) izle.

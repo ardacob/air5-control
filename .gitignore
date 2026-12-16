@@ -16,3 +16,6 @@ obj/
 /Koyu.png
 /Seffaflik.png
 /Bekleme.png
+.air5-*
+*.exe.previous
+*.sig

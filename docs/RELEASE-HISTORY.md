@@ -1,6 +1,6 @@
 # Ayrıntılı sürüm geçmişi
 
-Bu sayfada 1.0’dan 2.0.1’e kadar her sürümün içeriği, değişiklik gerekçeleri ve cihaz testleri yer alır.
+Bu sayfada 1.0’dan 2.1.0’a kadar her sürümün içeriği, değişiklik gerekçeleri ve cihaz testleri yer alır.
 
 **Çalıştırılabilir indirme yalnızca [son sürüm](https://github.com/ardacob/air5-control/releases/latest) içindir.** Eski kaynaklar history/ altında okunabilir. Güncel sürümün kaynakları src/ altındadır.
 
@@ -134,7 +134,7 @@ Bu, tek cihaz/firmware üzerinde doğrulamadır. Varsayılan ses seçimi, duyula
 
 ## 2.0.1 — Gecikmeli mod yanıtlarının doğrulanması
 
-[Güncel kaynak](../src) · [Protokol](PROTOCOL.md) · [Kullanım](KULLANIM.txt)
+[2.0.1 kaynakları](../history/v2.0.1) · [Protokol](PROTOCOL.md) · [Kullanım](KULLANIM.txt)
 
 Dinleme modu veya oyun modu bir kez yazılır. Uygulama ilk okumada eski bir değer alırsa yalnızca durum sorgusunu tekrarlar. En fazla dört doğrulama turu yapılır. Her turdan önce sırasıyla 450, 650, 900 ve 1400 ms beklenir. İstenen değer döndüğünde işlem hemen biter. Geçersiz veya eksik yanıtta başarı gösterilmez.
 
@@ -142,6 +142,15 @@ Dinleme modu veya oyun modu bir kez yazılır. Uygulama ilk okumada eski bir de�
 - Otomatik testler anında eşleşme, gecikmeli eşleşme, sürekli eski değer ve yanıt yokluğu durumlarını kapsar.
 - **16 Aralık 2026 cihaz testi.** SOUNDPEATS Air5 Pro, `S1_20250410_V2.2` üzerinde Windows ses çıkışı ve kontrol bağlantısı kuruldu. Sol, sağ ve kutu pili okundu. ANC ikinci, Şeffaflık ve Normal üçüncü okumada doğrulandı. Oyun modunu kapatma ve açma ilk okumada doğrulandı. Kullanıcı sesin geldiğini doğruladı.
 - Bu sonuçlar tek cihaz ve firmware için geçerlidir. Kutuya koyup çıkarma testi v1.6 bölümünde belgelenmiştir. Oyun modu gecikmesi ölçülmedi.
+
+## 2.1.0 — GitHub üzerinden otomatik güncelleme
+
+[Güncel kaynak](../src) · [Güncelleyici ve imzalama](UPDATES.md)
+
+- Başlangıçtan 20 saniye sonra ve altı saatte bir kararlı sürüm denetimi. Tepsi menüsünde açma, kapatma ve elle denetleme seçenekleri.
+- SHA-256, RSA-3072 imzası ve EXE sürümü doğrulandıktan sonra aynı klasörde kurulum. Ana pencerenin veya tepsinin durumu korunur.
+- Yeni uygulama hazır sinyalini vermezse önceki dosyaya dönme. Demo çevrimdışı kalır. Ses bağlantısı sırası, oyun modu ve EQ sınırları korundu.
+- Ayrı test klasörlerinde başarılı kurulum, açılış hatasında geri dönüş ve değiştirilmiş paket reddi doğrulandı. Tepsi testleri ve canlı GitHub sorgusu geçti.
 
 ## İndirme politikası
 

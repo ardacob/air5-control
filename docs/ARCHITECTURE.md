@@ -53,3 +53,7 @@ Dinleme ve oyun modu yazmaları ortak VerifySetting yordamından geçer. Gecikme
 
 - [EnumAudioEndpoints](https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nf-mmdeviceapi-immdeviceenumerator-enumaudioendpoints)
 - [Microsoft SDK COM arayüz tanımları](https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/mmdeviceapi.h)
+
+## Güncelleme
+
+[Updates.cs](../src/Updates.cs) GitHub’dan kararlı sürümü sorgular. Denetim arka planda çalışır. Kurulum, kulaklık işlemi bittiğinde başlar. Doğrulama, yardımcı süreç, geri yükleme ve testler [güncelleme belgesinde](UPDATES.md) açıklanmıştır.

@@ -13,7 +13,8 @@ Bu klasör eski uygulama sürümlerinin kaynak anlık görüntülerini korur. Es
 | 1.5.1 | [v1.5.1](v1.5.1) | Bağlantı tanılama kayıtları |
 | 1.6 | [v1.6](v1.6) | Önce ses bağlantısı, oyun modu |
 | 2.0 | [v2.0](v2.0) | Açık ve koyu tema, yeni pil ekranı, demo |
-| 2.0.1 | [Güncel kaynak](../src) | Gecikmeli mod yanıtlarının doğrulanması |
+| 2.0.1 | [v2.0.1](v2.0.1) | Gecikmeli mod yanıtlarının doğrulanması |
+| 2.1.0 | [Güncel kaynak](../src) | İmzalı otomatik güncelleme |
 
 [Ayrıntılı sürüm geçmişi](../docs/RELEASE-HISTORY.md) · [Yalnızca son sürümü indir](https://github.com/ardacob/air5-control/releases/latest)
 

@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,7 +20,7 @@ using Windows.Devices.Enumeration;
 using Windows.Foundation;
 using Windows.Storage.Streams;
 
-[assembly: System.Reflection.AssemblyVersion("2.0.1.0")]
+[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
 [assembly: System.Reflection.AssemblyProduct("Air5 Control")]
 namespace Air5Control {
  public static class Startup {
@@ -227,6 +228,71 @@ namespace Air5Control {
   bool demoConnected, demoLow;
   readonly Forms.ToolStripMenuItem[] trayModes=new Forms.ToolStripMenuItem[3];
   System.Drawing.Icon trayIcon;
+  readonly DispatcherTimer updateTimer=new DispatcherTimer();
+  Forms.ToolStripMenuItem autoUpdate, checkUpdate, updateStatus;
+  bool checking;
+  void InitUpdates() {
+   autoUpdate=new Forms.ToolStripMenuItem("Otomatik güncelleme"){Enabled=!testMode};
+   checkUpdate=new Forms.ToolStripMenuItem("Güncellemeleri denetle"){Enabled=!testMode};
+   updateStatus=new Forms.ToolStripMenuItem("Air5 Control v"+Updates.Display){Enabled=false};
+   trayMenu.Items.Add(new Forms.ToolStripSeparator());
+   trayMenu.Items.AddRange(new Forms.ToolStripItem[]{updateStatus,checkUpdate,autoUpdate,new Forms.ToolStripSeparator()});
+   if(testMode) return;
+   try { autoUpdate.Checked=Updates.Automatic; } catch(Exception ex) { Updates.Log("PREFERENCE "+ex.Message); }
+   autoUpdate.Click+=delegate {
+    try {
+     Updates.Automatic=!autoUpdate.Checked;
+     autoUpdate.Checked=!autoUpdate.Checked;
+     ScheduleUpdate(TimeSpan.FromSeconds(3));
+    } catch(Exception ex) { Updates.Log("PREFERENCE "+ex.Message); tray.ShowBalloonTip(5000,"Air5 Control","Güncelleme tercihi kaydedilemedi.",Forms.ToolTipIcon.Warning); }
+   };
+   checkUpdate.Click+=async delegate { await CheckUpdate(true); };
+   updateTimer.Tick+=async delegate { updateTimer.Stop(); await CheckUpdate(false); };
+   bool restored=Updates.Restored(Environment.GetCommandLineArgs().Skip(1).ToArray());
+   if(restored) updateStatus.Text="Önceki sürüm geri yüklendi";
+   ScheduleUpdate(restored?TimeSpan.FromHours(6):TimeSpan.FromSeconds(20));
+  }
+  void ScheduleUpdate(TimeSpan delay) {
+   updateTimer.Stop();
+   if(!autoUpdate.Checked || closing || exitRequested || testMode) return;
+   updateTimer.Interval=delay; updateTimer.Start();
+  }
+  async Task CheckUpdate(bool manual) {
+   if(testMode || checking || closing || exitRequested || (!manual && !autoUpdate.Checked)) return;
+   checking=true; checkUpdate.Enabled=false; updateTimer.Stop();
+   updateStatus.Text="GitHub denetleniyor…";
+   Updates.Candidate pending=null;
+   try {
+    pending=await Task.Run(()=>Updates.Check());
+    if(closing || exitRequested) return;
+    if(pending==null) {
+     updateStatus.Text="v"+Updates.Display+" · Güncel";
+     Updates.Log("CURRENT v"+Updates.Display);
+     if(manual) tray.ShowBalloonTip(4000,"Air5 Control","Güncel sürümü kullanıyorsun. v"+Updates.Display,Forms.ToolTipIcon.Info);
+     return;
+    }
+    updateStatus.Text="v"+pending.Version.ToString(3)+" hazır";
+    while(busy && !closing && !exitRequested) await Task.Delay(200);
+    if(closing || exitRequested || (!manual && !autoUpdate.Checked)) return;
+    Updates.Log("APPLY v"+pending.Version.ToString(3));
+    Updates.Begin(pending,window.IsVisible);
+    pending=null;
+    RequestExit();
+   } catch(Exception ex) {
+    Updates.Log("CHECK_FAILED "+ex.GetType().Name+" "+ex.Message);
+    if(!closing && !exitRequested) {
+     updateStatus.Text="Güncelleme denetlenemedi";
+     if(manual) tray.ShowBalloonTip(7000,"Güncelleme kurulamadı","Bağlantıyı ve klasör yazma iznini kontrol et. Ayrıntılar update.log dosyasında.",Forms.ToolTipIcon.Warning);
+    }
+   } finally {
+    if(pending!=null) pending.Dispose();
+    checking=false;
+    if(!closing && !exitRequested) {
+     checkUpdate.Enabled=true;
+     ScheduleUpdate(TimeSpan.FromHours(6));
+    }
+   }
+  }
   void InitTray() {
    trayMenu=new Forms.ContextMenuStrip();
    trayMenu.Items.Add("Air5 Control'ü aç",null,delegate { ShowWindow(); });
@@ -248,6 +314,7 @@ namespace Air5Control {
    trayStartup=new Forms.ToolStripMenuItem("Windows ile başlat"){Enabled=!testMode};
    trayStartup.Click+=delegate { try { bool enabled=!trayStartup.Checked; Startup.Set(enabled); trayStartup.Checked=enabled; } catch(Exception ex) { Log(ex); tray.ShowBalloonTip(6000,"Otomatik başlatma ayarlanamadı",ex.Message,Forms.ToolTipIcon.Warning); } };
    trayMenu.Items.Add(trayStartup);
+   InitUpdates();
    trayMenu.Items.Add("Çıkış",null,delegate { RequestExit(); });
    trayIcon=System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location);
    tray=new Forms.NotifyIcon(){Icon=trayIcon,ContextMenuStrip=trayMenu,Text="Air5 Control",Visible=!demo};
@@ -267,7 +334,7 @@ namespace Air5Control {
   void ShowWindow() { window.Opacity=1; window.ShowInTaskbar=true; window.ShowActivated=true; window.WindowState=WindowState.Normal; window.Show(); window.Activate(); }
   void HideWindow() { window.Hide(); }
   void RequestExit() { exitRequested=true; HideWindow(); if(!busy) window.Close(); }
-  void Cleanup() { ConnectionLog("EXIT","Uygulama kapatıldı"); closing=true; timer.Stop(); buds.Dispose(); tray.Visible=false; tray.Dispose(); trayMenu.Dispose(); if(trayIcon!=null) trayIcon.Dispose(); }
+  void Cleanup() { ConnectionLog("EXIT","Uygulama kapatıldı"); closing=true; timer.Stop(); updateTimer.Stop(); buds.Dispose(); tray.Visible=false; tray.Dispose(); trayMenu.Dispose(); if(trayIcon!=null) trayIcon.Dispose(); }
   T Find<T>(string name) where T:class { return window.FindName(name) as T; }
   bool dark;
   static Color Tone(string hex) { return (Color)ColorConverter.ConvertFromString("#"+hex); }
@@ -379,7 +446,7 @@ namespace Air5Control {
    }
    UpdateTray();
   }
-  void ResetValues() { Battery("Left",null); Battery("Right",null); Battery("Case",null); Mode(null); Game(null); Text("Detail","Pil bilgisi bekleniyor"); Text("VersionText","Air5 Control 2.0.1"); }
+  void ResetValues() { Battery("Left",null); Battery("Right",null); Battery("Case",null); Mode(null); Game(null); Text("Detail","Pil bilgisi bekleniyor"); Text("VersionText","Air5 Control 2.1.0"); }
   void Log(Exception ex) { if(testMode) return; try { File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"air5.log"),DateTime.Now.ToString("s")+" "+ex+Environment.NewLine); } catch {} }
   async Task Run(Func<Task> action) {
    if(busy || closing || exitRequested) return; busy=true; Enable();
@@ -428,7 +495,7 @@ namespace Air5Control {
    await buds.Connect();
    if(!CheckAudio()) return;
    var fw=await buds.Query(9);
-   if(Earbuds.Matches(fw,9) && fw[4]==0 && fw.Length>5) Text("VersionText","v2.0.1   ·   "+System.Text.Encoding.ASCII.GetString(fw,5,fw.Length-5).Trim('\0'));
+   if(Earbuds.Matches(fw,9) && fw[4]==0 && fw.Length>5) Text("VersionText","v2.1.0   ·   "+System.Text.Encoding.ASCII.GetString(fw,5,fw.Length-5).Trim('\0'));
    await ReadAll(); if(buds.Ready) {
     connectionConfirmed=true;
     ConnectionLog("CONNECTED","Deneme "+connectionAttempts+"; Sol="+Find<TextBlock>("LeftValue").Text+"; Sağ="+Find<TextBlock>("RightValue").Text+"; Kutu="+Find<TextBlock>("CaseValue").Text+"; Mod="+Find<TextBlock>("ModeText").Text);
@@ -455,7 +522,7 @@ namespace Air5Control {
     photo.Freeze();
     Find<Image>("ProductPhoto").Source=photo;
    }
-   ConnectionLog("START","Air5 Control 2.0.1; önce ses çıkışı, 8 saniye kararlılık, ardından BLE; yeniden deneme 15 saniye");
+   ConnectionLog("START","Air5 Control 2.1.0; önce ses çıkışı, 8 saniye kararlılık, ardından BLE; yeniden deneme 15 saniye");
    if(startHidden) { window.Opacity=0; window.ShowInTaskbar=false; window.ShowActivated=false; }
    InitTheme(); InitTray(); ResetValues(); Enable();
    if(demo) {
@@ -502,7 +569,7 @@ namespace Air5Control {
     Text("AudioText","Ses çıkışı hazır"); Status("Kontrol bağlı",true);
     Battery("Left",90); Battery("Right",85); Battery("Case",60);
     Mode(1); Game(1);
-    Text("Detail","Son güncelleme  16:42"); Text("VersionText","v2.0.1   ·   S1_20250410_V2.2");
+    Text("Detail","Son güncelleme  16:42"); Text("VersionText","v2.1.0   ·   S1_20250410_V2.2");
     Message("Önizleme açık. Değişiklikler kulaklığa gönderilmez.");
     Find<Button>("ConnectButton").Content="Bağlantıyı kes";
    } else {
@@ -537,7 +604,7 @@ namespace Air5Control {
   }
   public void FinishPreview() { Cleanup(); }
   public void TestTray() {
-   if(window.IsVisible || window.ShowInTaskbar || trayStartup.Enabled) throw new Exception("Hidden startup failed");
+   if(window.IsVisible || window.ShowInTaskbar || trayStartup.Enabled || autoUpdate.Enabled || checkUpdate.Enabled || updateTimer.IsEnabled) throw new Exception("Hidden startup failed");
    Battery("Left",90); Battery("Right",80); Battery("Case",70); Mode(1);
    if(trayLeft.Text!="Sol kulaklık: 90%" || !tray.Text.Contains("Kutu 70%")) throw new Exception("Tray battery display failed");
    foreach(int m in new[]{0,1,2}) { Mode(m); for(int i=0;i<3;i++) if(trayModes[i].Checked!=(i==m)) throw new Exception("Tray mode selection failed"); }
@@ -566,6 +633,15 @@ namespace Air5Control {
  public static class Program {
   [STAThread] public static int Main(string[] args) {
    try {
+#if !AIR5_DEMO
+    if(args.Length>0 && args[0]=="--apply") return Updates.Apply(args);
+    if(args.Length>0 && args[0]=="--check-update") {
+     using(var c=Updates.Check(true)) {
+      Updates.Log(c==null?"NO_NEWER v"+Updates.Display:"VERIFIED v"+c.Version.ToString(3));
+     }
+     return 0;
+    }
+#endif
     if(args.Length>0 && args[0]=="--self-test") { Test(); return 0; }
     if(args.Length>0 && args[0]=="--audio-test") {
      var state=AudioOutput.Read(); File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"audio-test.txt"),"Ready="+state.Ready+Environment.NewLine+"Endpoint="+state.EndpointId+Environment.NewLine+state.Detail+Environment.NewLine+state.Error); return 0;
@@ -608,6 +684,7 @@ namespace Air5Control {
     bool startHidden=!(args.Length>0 && args[0]=="--show");
     var controller=new Controller(window,!trayTest && !demo,startHidden && !demo,demo);
     if(trayTest) window.Loaded+=delegate { window.Dispatcher.BeginInvoke(new Action(delegate { try { controller.TestTray(); } catch(Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"tray-test-error.txt"),ex.ToString()); app.Shutdown(1); } })); };
+    if(!trayTest && !demo) window.Loaded+=delegate { window.Dispatcher.BeginInvoke(new Action(delegate { Updates.SignalReady(args); })); };
     app.Run(window); return 0;
    } catch(Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"startup-error.txt"),ex.ToString()); if(args.Length==0) MessageBox.Show(ex.Message,"Air5 Control",MessageBoxButton.OK,MessageBoxImage.Error); return 1; }
   }
@@ -635,6 +712,7 @@ namespace Air5Control {
    if(i!=count || observed!=count || result!=expected) throw new Exception("Verification sequence failed");
   }
   static void Test() {
+   Updates.Test();
    CheckReads(new int?[]{1},1,1);
    CheckReads(new int?[]{2,2,1},3,1);
    CheckReads(new int?[]{0,0,0,0},4,0);
@@ -677,7 +755,7 @@ namespace Air5Control {
    if(Earbuds.Scalar(new byte[]{0,10,131,6,0,90},6,100)!=90) throw new Exception("Battery decode failed");
    if(Earbuds.Scalar(new byte[]{0,10,131,16,0,2},16,2)!=2) throw new Exception("Mode decode failed");
    if(Earbuds.Scalar(new byte[]{0,10,131,16,1,2},16,2)!=null) throw new Exception("Error accepted");
-   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test.txt"),"PASS: bounded delayed status verification, audio-first gate, eight-second stability, loss/reset/recovery, endpoint replacement, inactive/wrong endpoint rejection; exact game packets and replies; invalid game state/error rejection; retry schedule; startup command; ANC packets/replies; EQ/reset blocked; battery validation.");
+   File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"self-test.txt"),"PASS: update versions, asset URL, invalid signature, unsafe archive, bounded delayed status verification, audio-first gate, eight-second stability, loss/reset/recovery, endpoint replacement, inactive/wrong endpoint rejection; exact game packets and replies; invalid game state/error rejection; retry schedule; startup command; ANC packets/replies; EQ/reset blocked; battery validation.");
   }
  }
 }

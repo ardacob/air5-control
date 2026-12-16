@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 — 2026-12-16
+
+- Check GitHub Releases at startup and every six hours, with manual checks and opt-out in the tray menu.
+- Verify SHA-256 digests, a detached RSA signature, and the executable version before installing.
+- Replace the main app in place. Restore the previous version on startup failure.
+- Add isolated upgrade, rollback, and package tampering tests.
+
 ## 2.0.1 — 2026-12-16
 
 - Send one mode change and check the reported state up to four times when the earbuds still return the previous value.
